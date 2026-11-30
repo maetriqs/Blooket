@@ -28,3 +28,8 @@ Hue & Seek (3D online hide-and-seek) uses:
 - three.js r170 for the 3D graphics
   (MIT License, Copyright 2010-2024 Three.js Authors: https://github.com/mrdoob/three.js ).
   A copy is in libs/three.module.min.js.
+
+The GameHub home page uses:
+- Archivo (variable, with the width axis) for all its type
+  (SIL Open Font License 1.1, Copyright 2020 The Archivo Project Authors: https://github.com/Omnibus-Type/Archivo ).
+  A copy is in fonts/archivo-wdth.woff2, with its license in fonts/Archivo-OFL.txt.

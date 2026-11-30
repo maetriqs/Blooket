@@ -5,15 +5,17 @@
         "description": "Combine numbers and reach 2048.",
         "category": "Puzzle",
         "icon": "🔢",
-        "iframe": "2048.html"
+        "iframe": "2048.html",
+        "art": "tiles"
     },
     {
         "id": "Super Hexagon",
         "title": "Super Hexagon",
-        "description": "You are a hexagon in the center. Rotate and move your arrow through the gaps in other hexagons that continuously close in around you. Survive as long as you can without hitting the walls.",
+        "description": "A dodging game where you have to fit your arrow through the other hexagons closing in on you.",
         "category": "Dodging",
-        "icon": "⬢",
-        "iframe": "Super-Hexagon.html"
+        "icon": "⬣",
+        "iframe": "Super-Hexagon.html",
+        "art": "hexagon"
     },
     {
         "id": "Minecraft Clone",
@@ -21,32 +23,36 @@
         "description": "A Minecraft clone.",
         "category": "Building",
         "icon": "⛏️",
-        "iframe": "mncrftcln.html"
+        "iframe": "mncrftcln.html",
+        "art": "voxel-day"
     },
     {
         "id": "Snake Game",
         "title": "Snake Game",
-        "description": "The clasic snake game",
+        "description": "The classic snake game.",
         "category": "Growing",
         "icon": "🐍",
-        "iframe": "snake.html"
+        "iframe": "snake.html",
+        "art": "snake"
     },
     {
         "id": "Flappy Bird",
         "title": "Flappy Bird",
-        "description": "Clasic flappy bird.",
+        "description": "Classic Flappy Bird.",
         "category": "Flying",
         "icon": "🐦",
-        "iframe": "Flappy-Bird.html"
+        "iframe": "Flappy-Bird.html",
+        "art": "pipes"
     },
 
     {
         "id": "Neon Rush",
         "title": "Neon Rush",
-        "description": "A game loosly based off of slope.",
+        "description": "A game loosely based off of Slope.",
         "category": "Endless Runner",
         "icon": "🔵",
-        "iframe": "neon-rush.html"
+        "iframe": "neon-rush.html",
+        "art": "slope"
     },
 
     {
@@ -55,7 +61,8 @@
         "description": "Minecraft 1.12.2, but in a web browser",
         "category": "Sandbox",
         "icon": "⛏️",
-        "iframe": "https://stellargdev.github.io/eaglerunblocked/"
+        "iframe": "https://stellargdev.github.io/eaglerunblocked/",
+        "art": "voxel-night"
     },
 
     {
@@ -64,6 +71,8 @@
         "description": "3D online hide-and-seek. Paint yourself to blend into the room, or hunt the hiders. Share a room code to play with friends.",
         "category": "Multiplayer",
         "icon": "🎨",
-        "iframe": "hue-and-seek.html"
+        "iframe": "hue-and-seek.html",
+        "art": "paint",
+        "featured": true
     }
 ]
