@@ -10,9 +10,9 @@
     {
         "id": "Super Hexagon",
         "title": "Super Hexagon",
-        "description": "You are a hexagon in the center. Rotate and move your arrow through the gaps in other hexagons that continuously close in around you. Survive as long as you can without hitting the walls.",
+        "description": "A dodging game where you have to fit your arrow through the other hexagons closing in on you.",
         "category": "Dodging",
-        "icon": "⬢",
+        "icon": "⬣",
         "iframe": "Super-Hexagon.html"
     },
     {
@@ -26,7 +26,7 @@
     {
         "id": "Snake Game",
         "title": "Snake Game",
-        "description": "The clasic snake game",
+        "description": "The classic snake game.",
         "category": "Growing",
         "icon": "🐍",
         "iframe": "snake.html"
@@ -34,7 +34,7 @@
     {
         "id": "Flappy Bird",
         "title": "Flappy Bird",
-        "description": "Clasic flappy bird.",
+        "description": "Classic Flappy Bird.",
         "category": "Flying",
         "icon": "🐦",
         "iframe": "Flappy-Bird.html"
@@ -43,7 +43,7 @@
     {
         "id": "Neon Rush",
         "title": "Neon Rush",
-        "description": "A game loosly based off of slope.",
+        "description": "A game loosely based off of Slope.",
         "category": "Endless Runner",
         "icon": "🔵",
         "iframe": "neon-rush.html"

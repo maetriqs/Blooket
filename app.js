@@ -1,3 +1,5 @@
+// By The_headphones
+
 const gamesGrid =
     document.getElementById("gamesGrid");
 
@@ -33,83 +35,11 @@ const iframeContainer =
 
 
 /*
-    Games
+    Games. Loaded from games.json, which is the only
+    place the game list lives. Stays null until loaded.
 */
 
-const games = [
-
-    {
-        id: "2048",
-        title: "2048",
-        description: "Combine numbers and reach 2048.",
-        category: "Puzzle",
-        icon: "🔢",
-        iframe: "2048.html"
-    },
-
-    {
-        id: "Super Hexagon",
-        title: "Super Hexagon",
-        description: "A dodging game where you have to fit your arrow through the other hexagons closing in on you.",
-        category: "Dodging",
-        icon: "⬣",
-        iframe: "Super-Hexagon.html"
-    },
-
-    {
-        id: "Minecraft Clone",
-        title: "Minecraft Clone",
-        description: "A Minecraft Clone",
-        category: "Building",
-        icon: "⛏️",
-        iframe: "mncrftcln.html"
-    },
-
-    {
-        id: "Snake Game",
-        title: "Snake Game",
-        description: "The classic snake game",
-        category: "Growing",
-        icon: "🐍",
-        iframe: "snake.html"
-    },    
-
-    {
-        id: "Flappy Bird",
-        title: "Flappy Bird",
-        description: "Clasic flappy bird.",
-        category: "Flying",
-        icon: "🐦",
-        iframe: "Flappy-Bird.html"
-    },
-
-    {
-        id: "Neon Rush",
-        title: "Neon Rush",
-        description: "A game loosly based off of slope.",
-        category: "Endless Runner",
-        icon: "🔵",
-        iframe: "neon-rush.html"
-    },
-
-    {
-        id: "Eaglercraft",
-        title: "Eaglercraft 1.12.2",
-        description: "Minecraft 1.12.2, but in a web browser",
-        category: "Sandbox",
-        icon: "⛏️",
-        iframe: "https://stellargdev.github.io/eaglerunblocked/"
-    },
-
-    {
-        id: "Hue & Seek",
-        title: "Hue & Seek",
-        description: "3D online hide-and-seek. Paint yourself to blend into the room, or hunt the hiders. Share a room code to play with friends.",
-        category: "Multiplayer",
-        icon: "🎨",
-        iframe: "hue-and-seek.html"
-    },
-];
+let games = null;
 
 
 /*
@@ -299,51 +229,60 @@ function closeGame() {
     Search games.
 */
 
-searchInput.addEventListener(
-    "input",
-    () => {
+function applySearch() {
 
-        const query =
-            searchInput.value
-                .trim()
+    // Nothing to filter until games.json has loaded.
+    if (!games) {
+
+        return;
+    }
+
+
+    const query =
+        searchInput.value
+            .trim()
+            .toLowerCase();
+
+
+    if (!query) {
+
+        renderGames(games);
+
+        return;
+    }
+
+
+    const results =
+        games.filter(game => {
+
+            const text = [
+
+                game.title,
+
+                game.description,
+
+                game.category,
+
+                ...(game.tags || [])
+
+            ]
+                .filter(Boolean)
+                .join(" ")
                 .toLowerCase();
 
 
-        if (!query) {
+            return text.includes(query);
 
-            renderGames(games);
-
-            return;
-        }
+        });
 
 
-        const results =
-            games.filter(game => {
-
-                const text = [
-
-                    game.title,
-
-                    game.description,
-
-                    game.category,
-
-                    ...(game.tags || [])
-
-                ]
-                    .filter(Boolean)
-                    .join(" ")
-                    .toLowerCase();
+    renderGames(results);
+}
 
 
-                return text.includes(query);
-
-            });
-
-
-        renderGames(results);
-
-    }
+searchInput.addEventListener(
+    "input",
+    applySearch
 );
 
 
@@ -422,7 +361,74 @@ document.addEventListener(
 
 
 /*
+    Load games.json.
+*/
+
+async function loadGames() {
+
+    try {
+
+        const response =
+            await fetch("games.json");
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+
+        const data =
+            await response.json();
+
+
+        if (!Array.isArray(data)) {
+
+            throw new Error(
+                "games.json must contain a list of games"
+            );
+        }
+
+
+        games = data;
+
+
+        // Respects anything typed while the list was loading.
+        applySearch();
+
+    } catch (error) {
+
+        console.error(
+            "Could not load games.json. If you opened index.html " +
+            "straight from your files, run it from a web server instead.",
+            error
+        );
+
+
+        gameCount.textContent = "";
+
+        gamesGrid.innerHTML = "";
+
+
+        const message =
+            document.createElement("p");
+
+        message.className =
+            "loading";
+
+        message.textContent =
+            "Couldn't load the game list. Try refreshing the page.";
+
+
+        gamesGrid.appendChild(message);
+    }
+}
+
+
+/*
     Start website.
 */
 
-renderGames(games);
+loadGames();
