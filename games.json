@@ -5,7 +5,8 @@
         "description": "Combine numbers and reach 2048.",
         "category": "Puzzle",
         "icon": "🔢",
-        "iframe": "2048.html"
+        "iframe": "2048.html",
+        "art": "tiles"
     },
     {
         "id": "Super Hexagon",
@@ -13,7 +14,8 @@
         "description": "A dodging game where you have to fit your arrow through the other hexagons closing in on you.",
         "category": "Dodging",
         "icon": "⬣",
-        "iframe": "Super-Hexagon.html"
+        "iframe": "Super-Hexagon.html",
+        "art": "hexagon"
     },
     {
         "id": "Minecraft Clone",
@@ -21,7 +23,8 @@
         "description": "A Minecraft clone.",
         "category": "Building",
         "icon": "⛏️",
-        "iframe": "mncrftcln.html"
+        "iframe": "mncrftcln.html",
+        "art": "voxel-day"
     },
     {
         "id": "Snake Game",
@@ -29,7 +32,8 @@
         "description": "The classic snake game.",
         "category": "Growing",
         "icon": "🐍",
-        "iframe": "snake.html"
+        "iframe": "snake.html",
+        "art": "snake"
     },
     {
         "id": "Flappy Bird",
@@ -37,7 +41,8 @@
         "description": "Classic Flappy Bird.",
         "category": "Flying",
         "icon": "🐦",
-        "iframe": "Flappy-Bird.html"
+        "iframe": "Flappy-Bird.html",
+        "art": "pipes"
     },
 
     {
@@ -46,7 +51,8 @@
         "description": "A game loosely based off of Slope.",
         "category": "Endless Runner",
         "icon": "🔵",
-        "iframe": "neon-rush.html"
+        "iframe": "neon-rush.html",
+        "art": "slope"
     },
 
     {
@@ -55,7 +61,8 @@
         "description": "Minecraft 1.12.2, but in a web browser",
         "category": "Sandbox",
         "icon": "⛏️",
-        "iframe": "https://stellargdev.github.io/eaglerunblocked/"
+        "iframe": "https://stellargdev.github.io/eaglerunblocked/",
+        "art": "voxel-night"
     },
 
     {
@@ -64,6 +71,8 @@
         "description": "3D online hide-and-seek. Paint yourself to blend into the room, or hunt the hiders. Share a room code to play with friends.",
         "category": "Multiplayer",
         "icon": "🎨",
-        "iframe": "hue-and-seek.html"
+        "iframe": "hue-and-seek.html",
+        "art": "paint",
+        "featured": true
     }
 ]

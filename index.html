@@ -1,59 +1,100 @@
 <!DOCTYPE html>
+<!-- By The_headphones -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="icon" type="image/png" href="favicon.png">
+    <meta name="color-scheme" content="dark">
+    <link rel="icon" type="image/png" href="favicon.png">
 
     <title>GameHub | unblocked home</title>
 
+    <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
 
-    <header>
-        <div class="header-inner">
-            <a href="#" class="logo">
-                Game<span>Hub</span>
-            </a>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <h1 class="wordmark">
+                <a href="#" aria-label="GameHub home">
+                    Game<span class="wordmark-tag">Hub</span>
+                </a>
+            </h1>
 
-            <nav>
-                <a href="#games">Games</a>
-            </nav>
+            <p class="tagline">Free browser games, all in one place.</p>
+
+            <label class="search">
+                <span class="visually-hidden">Search games</span>
+
+                <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search games"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+
+                <kbd class="search-key" aria-hidden="true">/</kbd>
+            </label>
         </div>
     </header>
 
 
     <main>
 
-        <section class="hero">
-            <h1>Play Games</h1>
+        <!-- Filled in from games.json: the game marked "featured", or the newest one. -->
+        <section id="featured" class="featured" aria-labelledby="featuredTitle" hidden>
 
-            <p>
-                Free browser games, all in one place.
-                <br><br>
-                NO school playing is permitted
-            </p>
+            <div class="featured-copy">
+                <p class="eyebrow">New on the shelf</p>
 
-            <input
-                id="searchInput"
-                type="search"
-                placeholder="Search games..."
-            >
+                <h2 id="featuredTitle" class="featured-title"></h2>
+
+                <p id="featuredDescription" class="featured-description"></p>
+
+                <div class="featured-actions">
+                    <button id="featuredPlay" class="btn-play" type="button">
+                        Play now
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M4 2.5v11l9-5.5z" fill="currentColor"/>
+                        </svg>
+                    </button>
+
+                    <span id="featuredMeta" class="featured-meta"></span>
+                </div>
+            </div>
+
+            <div id="featuredStage" class="featured-stage">
+                <!-- Kept out of the box's 3D context on purpose: sorting the two together drops pieces of the platter in Chrome. -->
+                <div class="turntable" aria-hidden="true"></div>
+
+                <div id="spinner" class="spinner"></div>
+
+                <p class="stage-hint" aria-hidden="true">Drag to turn the box</p>
+            </div>
+
         </section>
 
 
-        <section id="games" class="games-section">
+        <section id="games" class="shelf-section" aria-labelledby="shelfHeading">
 
-            <div class="section-title">
-                <h2>Games</h2>
+            <div class="shelf-head">
+                <h2 id="shelfHeading">The shelf</h2>
 
-                <span id="gameCount"></span>
+                <span id="gameCount" class="game-count"></span>
+
+                <p class="notice">NO school playing is permitted</p>
             </div>
 
 
-            <div id="gamesGrid" class="games-grid">
+            <div id="gamesGrid" class="shelves">
                 <p class="loading">
                     Loading games...
                 </p>
@@ -61,11 +102,19 @@
 
 
             <div id="noResults" class="no-results hidden">
-                <h3>No games found</h3>
-
-                <p>
-                    Try another search.
+                <p class="no-results-note">
+                    Nothing on the shelf matches
+                    <strong id="noResultsQuery"></strong>.
                 </p>
+
+                <button id="clearSearch" class="btn-ghost" type="button">
+                    Clear search
+                </button>
+
+                <div class="plank" aria-hidden="true">
+                    <span class="plank-top"></span>
+                    <span class="plank-front"></span>
+                </div>
             </div>
 
         </section>
@@ -73,10 +122,8 @@
     </main>
 
 
-    <footer id="about">
-        <p>
-            GameHub © 2026
-        </p>
+    <footer class="footer">
+        <p>GameHub © 2026</p>
     </footer>
 
 
@@ -90,9 +137,17 @@
         ></div>
 
 
-        <div class="game-window">
+        <div
+            class="game-window"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modalTitle"
+            tabindex="-1"
+        >
 
             <div class="game-toolbar">
+
+                <span id="modalSwatch" class="toolbar-swatch" aria-hidden="true"></span>
 
                 <h2 id="modalTitle">
                     Game
@@ -103,17 +158,27 @@
 
                     <button
                         id="fullscreenButton"
+                        class="tool-btn"
+                        type="button"
                         title="Fullscreen"
                     >
-                        ⛶
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                        </svg>
+                        <span class="tool-label">Fullscreen</span>
                     </button>
 
 
                     <button
                         id="closeButton"
+                        class="tool-btn tool-btn--close"
+                        type="button"
                         title="Close"
                     >
-                        ×
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        <span class="tool-label">Close</span>
                     </button>
 
                 </div>
@@ -125,13 +190,12 @@
                 id="iframeContainer"
                 class="iframe-container"
             >
+                <!-- The game's iframe is created when it opens and removed when it closes. -->
 
-                <iframe
-                    id="gameFrame"
-                    title="Game"
-                    allowfullscreen
-                ></iframe>
-
+                <div id="frameLoading" class="frame-loading" role="status">
+                    <p>Loading <span id="frameLoadingName">game</span>…</p>
+                    <span class="frame-loading-bar" aria-hidden="true"></span>
+                </div>
             </div>
 
         </div>
@@ -139,6 +203,7 @@
     </div>
 
 
+    <script src="./covers.js"></script>
     <script src="./app.js"></script>
 
 </body>
