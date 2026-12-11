@@ -43,6 +43,10 @@
 
                 <kbd class="search-key" aria-hidden="true">/</kbd>
             </label>
+
+            <button id="accountButton" class="account-btn" type="button" aria-haspopup="dialog" hidden>
+                <span id="accountButtonLabel">Sign in</span>
+            </button>
         </div>
     </header>
 
@@ -90,6 +94,10 @@
 
                 <span id="gameCount" class="game-count"></span>
 
+                <button id="savedFilter" class="saved-filter" type="button" aria-pressed="false" hidden>
+                    Saved <span id="savedCount">0</span>
+                </button>
+
                 <p class="notice">NO school playing is permitted</p>
             </div>
 
@@ -125,6 +133,85 @@
     <footer class="footer">
         <p>GameHub © 2026</p>
     </footer>
+
+
+    <!-- Account: sign in, create an account, or see who you're signed in as. -->
+
+    <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountHeading">
+
+        <form method="dialog" class="card-close-form">
+            <button class="card-close" type="submit" aria-label="Close">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </form>
+
+        <div class="card-head">
+            <span class="card-brand">GameHub</span>
+            <span class="card-kind">Member card</span>
+        </div>
+
+        <!-- Signed out -->
+        <div id="authView">
+
+            <h2 id="accountHeading" class="card-title">Sign in</h2>
+
+            <p id="authReason" class="card-reason" hidden></p>
+
+            <div class="card-tabs" role="tablist" aria-label="Account">
+                <button id="tabSignIn" class="card-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+                <button id="tabSignUp" class="card-tab" type="button" role="tab" aria-selected="false">Create account</button>
+            </div>
+
+            <form id="authForm" class="card-form" novalidate>
+
+                <label class="field" id="usernameField" hidden>
+                    <span>Username</span>
+                    <input id="authUsername" name="username" type="text" autocomplete="username"
+                           minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" spellcheck="false">
+                    <small>3 to 20 letters, numbers or underscores.</small>
+                </label>
+
+                <label class="field">
+                    <span>Email</span>
+                    <input id="authEmail" name="email" type="email" autocomplete="email" required>
+                </label>
+
+                <label class="field">
+                    <span>Password</span>
+                    <input id="authPassword" name="password" type="password" autocomplete="current-password"
+                           minlength="6" required>
+                    <small id="passwordHint" hidden>At least 6 characters.</small>
+                </label>
+
+                <p id="authMessage" class="card-message" role="alert" hidden></p>
+
+                <button id="authSubmit" class="btn-play card-submit" type="submit">Sign in</button>
+            </form>
+        </div>
+
+        <!-- Waiting for the email link -->
+        <div id="confirmView" hidden>
+            <h2 class="card-title">Check your email</h2>
+            <p class="card-text">
+                We sent a link to <strong id="confirmEmail"></strong>.
+                Open it to finish making your account, then come back here and sign in.
+            </p>
+            <button id="confirmDone" class="btn-ghost card-wide" type="button">Back to sign in</button>
+        </div>
+
+        <!-- Signed in -->
+        <div id="memberView" hidden>
+            <h2 class="card-title" id="memberName"></h2>
+            <dl class="card-details">
+                <div><dt>Email</dt><dd id="memberEmail"></dd></div>
+                <div><dt>Saved games</dt><dd id="memberSaved">0</dd></div>
+            </dl>
+            <button id="signOutButton" class="btn-ghost card-wide" type="button">Sign out</button>
+        </div>
+
+    </dialog>
 
 
     <!-- Game player -->
@@ -203,6 +290,8 @@
     </div>
 
 
+    <script src="./libs/supabase.min.js"></script>
+    <script src="./accounts.js"></script>
     <script src="./covers.js"></script>
     <script src="./app.js"></script>
 

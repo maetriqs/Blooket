@@ -990,6 +990,346 @@ button {
 }
 
 
+/* ---------- ACCOUNTS ---------- */
+
+.account-btn {
+    flex-shrink: 0;
+    height: 40px;
+    max-width: 180px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.account-btn:hover {
+    border-color: #5d4f42;
+}
+
+/* Signed in: the button becomes a little member badge. */
+.account-btn.is-member::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 1px;
+}
+
+.saved-filter {
+    height: 28px;
+    margin-bottom: 1px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 600 12px var(--mono);
+    cursor: pointer;
+}
+
+.saved-filter:hover {
+    color: var(--ink);
+    border-color: #5d4f42;
+}
+
+.saved-filter[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* Shelf-edge label under each box, like a shop's price label. */
+.shelf-label {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 1.12em);
+    z-index: 3;
+    height: 1.95em;
+    padding: 0 0.75em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    border: 0;
+    border-radius: 0.15em;
+    background: #f4efe2;
+    color: #2b2219;
+    font-size: 0.62em;
+    font-weight: 800;
+    font-stretch: 88%;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translateX(-50%);
+    box-shadow: 0 0.15em 0.3em rgba(0, 0, 0, 0.35);
+}
+
+.shelf-label svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.shelf-label:hover {
+    background: #fff;
+}
+
+.shelf-label.is-saved {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.shelf-label.is-saved svg {
+    fill: currentColor;
+}
+
+/* The member card dialog */
+
+.account-dialog {
+    width: min(400px, 100% - 32px);
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: 0 0 24px;
+    overflow: auto;
+    border: 0;
+    border-radius: 10px;
+    background: var(--paper);
+    color: #231c15;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.account-dialog[open] {
+    animation: window-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.account-dialog::backdrop {
+    background: rgba(8, 6, 5, 0.82);
+}
+
+.card-close-form {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.card-close {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.card-close svg {
+    width: 14px;
+    height: 14px;
+}
+
+.card-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.card-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 18px 56px 16px 24px;
+    background: var(--bar);
+    color: var(--ink);
+    border-bottom: 5px solid var(--accent);
+}
+
+.card-brand {
+    font-size: 17px;
+    font-weight: 850;
+    font-stretch: 118%;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.card-kind {
+    color: var(--ink-3);
+    font: 500 11px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+#authView,
+#confirmView,
+#memberView {
+    padding: 0 24px;
+}
+
+.card-title {
+    margin: 22px 0 6px;
+    font-size: 30px;
+    font-weight: 900;
+    font-stretch: 72%;
+    line-height: 1;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.card-reason,
+.card-text {
+    margin-bottom: 8px;
+    color: #5b4f43;
+    font-size: 14px;
+}
+
+.card-tabs {
+    display: flex;
+    gap: 18px;
+    margin: 14px 0 16px;
+    border-bottom: 1px solid #d8cfbf;
+}
+
+.card-tab {
+    margin-bottom: -1px;
+    padding: 6px 0 8px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: #7a6d5f;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.card-tab[aria-selected="true"] {
+    color: #231c15;
+    border-bottom-color: var(--accent);
+}
+
+.card-form {
+    display: grid;
+    gap: 14px;
+}
+
+.field {
+    display: grid;
+    gap: 5px;
+}
+
+.field span {
+    color: #5b4f43;
+    font: 600 11px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.field input {
+    height: 42px;
+    padding: 0 12px;
+    border: 1.5px solid #3a3027;
+    border-radius: 3px;
+    background: #fffdf7;
+    color: #231c15;
+    font: 500 15px var(--font);
+}
+
+.field input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.field small {
+    color: #7a6d5f;
+    font-size: 12px;
+}
+
+.card-message {
+    padding: 9px 12px;
+    border-left: 3px solid #c2410c;
+    background: #fbe4d8;
+    color: #7a2408;
+    font-size: 13px;
+}
+
+.card-submit {
+    width: 100%;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.card-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.card-wide {
+    width: 100%;
+    margin: 18px 0 0;
+    border-color: #3a3027;
+    color: #231c15;
+}
+
+.card-wide:hover {
+    color: #000;
+    border-color: #000;
+}
+
+.card-details {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+.card-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #d1c6b4;
+}
+
+.card-details dt {
+    color: #7a6d5f;
+    font: 600 11px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.card-details dd {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 2000;
+    max-width: calc(100% - 32px);
+    padding: 10px 16px;
+    border-radius: 4px;
+    background: var(--paper);
+    color: #231c15;
+    font-size: 14px;
+    transform: translateX(-50%);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+
 /* ---------- FOOTER ---------- */
 
 .footer {
@@ -1209,6 +1549,12 @@ button {
 
     .search-key {
         display: none;
+    }
+
+    .account-btn {
+        max-width: 96px;
+        padding: 0 10px;
+        font-size: 13px;
     }
 
     .featured-description {

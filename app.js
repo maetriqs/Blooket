@@ -73,6 +73,10 @@ let games = null;
 const boxes = new Map();
 
 let shownGames = [];
+let savedOnly = false;
+
+// Save labels by game id, so they can follow the account's saved list.
+const saveLabels = new Map();
 let shelfColumns = 0;
 let lastOpener = null;
 
@@ -296,7 +300,19 @@ function createShelfBox(game, index) {
     shadow.className = "floor-shadow";
     shadow.setAttribute("aria-hidden", "true");
 
-    slot.append(box, shadow);
+    // Shelf-edge label for saving the game to your account.
+    const label = document.createElement("button");
+    label.type = "button";
+    label.className = "shelf-label";
+    label.hidden = !Accounts.available;
+    label.innerHTML =
+        `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">` +
+        `<path d="M8 1.6l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.3-3 4.4-.5z"/></svg>` +
+        `<span>Save</span>`;
+    label.addEventListener("click", () => saveGame(game));
+    saveLabels.set(game.id, { label, game });
+
+    slot.append(box, shadow, label);
 
     return slot;
 }
@@ -429,8 +445,22 @@ function renderGames(gameList) {
 
     if (gameList.length === 0) {
 
-        noResultsQuery.textContent =
-            `“${searchInput.value.trim()}”`;
+        const query = searchInput.value.trim();
+        const note = noResults.querySelector(".no-results-note");
+
+        if (query) {
+            note.replaceChildren(
+                savedOnly ? "None of your saved games match " : "Nothing on the shelf matches ",
+                noResultsQuery,
+                "."
+            );
+            noResultsQuery.textContent = `“${query}”`;
+        } else {
+            note.textContent =
+                "You haven't saved any games yet. Use the label under a box to save it.";
+        }
+
+        clearSearchButton.textContent = savedOnly && !query ? "Show all games" : "Clear search";
 
         noResults.classList.remove("hidden");
         renderShelves([]);
@@ -793,21 +823,24 @@ function applySearch() {
             .trim()
             .toLowerCase();
 
-    // While searching, the results matter more than the featured box.
+    // While searching or filtering, the results matter more than the featured box.
     featuredSection.hidden =
-        Boolean(query) || !spin.faces;
+        Boolean(query) || savedOnly || !spin.faces;
 
     if (!featuredSection.hidden) {
         startSpinLoop();
     }
 
+    const pool =
+        savedOnly ? games.filter(game => Accounts.isSaved(game.id)) : games;
+
     if (!query) {
-        renderGames(games);
+        renderGames(pool);
         return;
     }
 
     const results =
-        games.filter(game => {
+        pool.filter(game => {
 
             const text = [
 
@@ -837,6 +870,11 @@ searchInput.addEventListener(
 );
 
 clearSearchButton.addEventListener("click", () => {
+
+    if (savedOnly && !searchInput.value.trim()) {
+        setSavedOnly(false);
+        return;
+    }
 
     searchInput.value = "";
     applySearch();
@@ -907,7 +945,7 @@ document.addEventListener(
             event.target.closest &&
             event.target.closest("input, textarea, select, [contenteditable]");
 
-        if (event.key === "/" && !modalOpen && !typing) {
+        if (event.key === "/" && !modalOpen && !accountDialog.open && !typing) {
             event.preventDefault();
             searchInput.focus();
         }
@@ -955,6 +993,9 @@ async function loadGames() {
 
         setupFeatured(featured, games.indexOf(featured));
 
+        // The account may have loaded before the games did.
+        renderAccount(Accounts.state);
+
 
         // Respects anything typed while the list was loading.
         applySearch();
@@ -992,6 +1033,267 @@ async function loadGames() {
         gamesGrid.appendChild(message);
     }
 }
+
+
+/*
+    Accounts: the header button, the member-card dialog,
+    saving games, and the Saved filter.
+*/
+
+const accountButton = document.getElementById("accountButton");
+const accountButtonLabel = document.getElementById("accountButtonLabel");
+const accountDialog = document.getElementById("accountDialog");
+const accountHeading = document.getElementById("accountHeading");
+const authView = document.getElementById("authView");
+const confirmView = document.getElementById("confirmView");
+const memberView = document.getElementById("memberView");
+const authReason = document.getElementById("authReason");
+const authForm = document.getElementById("authForm");
+const authUsername = document.getElementById("authUsername");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authMessage = document.getElementById("authMessage");
+const authSubmit = document.getElementById("authSubmit");
+const usernameField = document.getElementById("usernameField");
+const passwordHint = document.getElementById("passwordHint");
+const tabSignIn = document.getElementById("tabSignIn");
+const tabSignUp = document.getElementById("tabSignUp");
+const savedFilter = document.getElementById("savedFilter");
+const savedCount = document.getElementById("savedCount");
+
+let authMode = "signin";
+let pendingSave = null;
+
+
+// Small message at the bottom of the screen for save errors.
+const toast = document.createElement("p");
+toast.className = "toast";
+toast.setAttribute("role", "status");
+toast.hidden = true;
+document.body.appendChild(toast);
+
+let toastTimer = 0;
+
+function showToast(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+}
+
+
+function setAuthMode(mode) {
+
+    authMode = mode;
+
+    const signingUp = mode === "signup";
+
+    tabSignIn.setAttribute("aria-selected", String(!signingUp));
+    tabSignUp.setAttribute("aria-selected", String(signingUp));
+    accountHeading.textContent = signingUp ? "Create account" : "Sign in";
+    authSubmit.textContent = signingUp ? "Create account" : "Sign in";
+    usernameField.hidden = !signingUp;
+    passwordHint.hidden = !signingUp;
+    authPassword.autocomplete = signingUp ? "new-password" : "current-password";
+    authMessage.hidden = true;
+}
+
+
+function showAccountView(view) {
+    authView.hidden = view !== "auth";
+    confirmView.hidden = view !== "confirm";
+    memberView.hidden = view !== "member";
+}
+
+
+function openAccount(mode = "signin", reason = "") {
+
+    if (Accounts.state.user) {
+        showAccountView("member");
+    } else {
+        showAccountView("auth");
+        setAuthMode(mode);
+        authReason.textContent = reason;
+        authReason.hidden = !reason;
+    }
+
+    if (!accountDialog.open) {
+        accountDialog.showModal();
+    }
+
+    const first = Accounts.state.user
+        ? document.getElementById("signOutButton")
+        : authMode === "signup" ? authUsername : authEmail;
+
+    first.focus();
+}
+
+
+async function saveGame(game) {
+
+    if (!Accounts.state.user) {
+        pendingSave = game;
+        openAccount("signin", `Sign in to save ${game.title} to your account.`);
+        return;
+    }
+
+    try {
+        await Accounts.toggleSaved(game.id);
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+
+function setSavedOnly(on) {
+
+    savedOnly = on;
+    savedFilter.setAttribute("aria-pressed", String(on));
+    applySearch();
+}
+
+
+accountButton.addEventListener("click", () => openAccount());
+tabSignIn.addEventListener("click", () => setAuthMode("signin"));
+tabSignUp.addEventListener("click", () => setAuthMode("signup"));
+savedFilter.addEventListener("click", () => setSavedOnly(!savedOnly));
+
+document.getElementById("confirmDone").addEventListener("click", () => {
+    showAccountView("auth");
+    setAuthMode("signin");
+    authEmail.focus();
+});
+
+document.getElementById("signOutButton").addEventListener("click", async () => {
+    await Accounts.signOut();
+    accountDialog.close();
+});
+
+// Clicking outside the card closes it.
+accountDialog.addEventListener("click", event => {
+    if (event.target === accountDialog) {
+        accountDialog.close();
+    }
+});
+
+accountDialog.addEventListener("close", () => {
+    authPassword.value = "";
+    if (!Accounts.state.user) {
+        pendingSave = null;
+    }
+});
+
+
+authForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const signingUp = authMode === "signup";
+    let problem = "";
+
+    if (signingUp && !Accounts.USERNAME_PATTERN.test(authUsername.value.trim().toLowerCase())) {
+        problem = "Usernames are 3 to 20 letters, numbers or underscores.";
+    } else if (!authEmail.validity.valid || !authEmail.value.trim()) {
+        problem = "Enter a valid email address.";
+    } else if (authPassword.value.length < 6) {
+        problem = "Passwords need at least 6 characters.";
+    }
+
+    if (problem) {
+        authMessage.textContent = problem;
+        authMessage.hidden = false;
+        return;
+    }
+
+    authSubmit.disabled = true;
+    authSubmit.textContent = signingUp ? "Creating account…" : "Signing in…";
+    authMessage.hidden = true;
+
+    try {
+
+        if (signingUp) {
+
+            const result = await Accounts.signUp({
+                username: authUsername.value,
+                email: authEmail.value,
+                password: authPassword.value
+            });
+
+            if (result.needsConfirmation) {
+                document.getElementById("confirmEmail").textContent = authEmail.value.trim();
+                showAccountView("confirm");
+            }
+
+        } else {
+
+            await Accounts.signIn({
+                email: authEmail.value,
+                password: authPassword.value
+            });
+        }
+
+    } catch (error) {
+        authMessage.textContent = error.message;
+        authMessage.hidden = false;
+    } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = signingUp ? "Create account" : "Sign in";
+    }
+});
+
+
+let wasSignedIn = false;
+
+function renderAccount(state) {
+
+    const signedIn = Boolean(state.user);
+    const signInChanged = signedIn !== wasSignedIn;
+    wasSignedIn = signedIn;
+
+    accountButton.hidden = !state.ready || !Accounts.available;
+    accountButton.classList.toggle("is-member", signedIn);
+    accountButtonLabel.textContent = signedIn ? (state.username || "Account") : "Sign in";
+
+    savedFilter.hidden = !signedIn;
+    savedCount.textContent = state.saved.size;
+
+    document.getElementById("memberName").textContent = state.username || "";
+    document.getElementById("memberEmail").textContent = signedIn ? state.user.email : "";
+    document.getElementById("memberSaved").textContent = state.saved.size;
+
+    saveLabels.forEach(({ label, game }) => {
+        const saved = state.saved.has(game.id);
+        label.classList.toggle("is-saved", saved);
+        label.setAttribute("aria-pressed", String(saved));
+        label.setAttribute("aria-label", `${saved ? "Saved" : "Save"} ${game.title}`);
+        label.querySelector("span").textContent = saved ? "Saved" : "Save";
+    });
+
+    if (signedIn && accountDialog.open && !authView.hidden) {
+
+        // Just signed in: finish the save that sent them here.
+        accountDialog.close();
+
+        if (pendingSave) {
+            const game = pendingSave;
+            pendingSave = null;
+            if (!state.saved.has(game.id)) saveGame(game);
+        }
+    }
+
+    if (!signedIn && savedOnly) {
+        savedOnly = false;
+        savedFilter.setAttribute("aria-pressed", "false");
+    }
+
+    // Only re-stack the shelves when what's on them can change; re-stacking
+    // moves the boxes and would knock keyboard focus off the label just pressed.
+    if (games && (savedOnly || signInChanged)) {
+        applySearch();
+    }
+}
+
+Accounts.onChange(renderAccount);
 
 
 /*
