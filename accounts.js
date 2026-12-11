@@ -11,7 +11,7 @@
 const Accounts = (() => {
 
     const SUPABASE_URL = "https://xfxoxojmivmwkjevxnoi.supabase.co";
-    const SUPABASE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
+    const SUPABASE_KEY = "sb_publishable_OsheZuGVunEWgQ2ZUqYEaQ_q-20cysH";
 
     const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 
@@ -21,6 +21,8 @@ const Accounts = (() => {
         ready: false,
         user: null,
         username: null,
+        // True once this player's saved games have been fetched.
+        loaded: false,
         saved: new Set()
     };
 
@@ -72,6 +74,8 @@ const Accounts = (() => {
             (saved.data || []).map(row => row.game_id)
         );
 
+        state.loaded = true;
+
         if (profile.error) console.error("Could not load profile:", profile.error);
         if (saved.error) console.error("Could not load saved games:", saved.error);
 
@@ -91,6 +95,12 @@ const Accounts = (() => {
 
             if (!user) {
                 state.username = null;
+                state.loaded = false;
+                state.saved = new Set();
+            } else if (changedUser) {
+                // Show the name from sign-up right away; the profile confirms it shortly.
+                state.username = (user.user_metadata && user.user_metadata.username) || null;
+                state.loaded = false;
                 state.saved = new Set();
             }
 

@@ -1179,6 +1179,7 @@ accountDialog.addEventListener("click", event => {
 accountDialog.addEventListener("close", () => {
     authPassword.value = "";
     if (!Accounts.state.user) {
+        // Closed without signing in: forget the save they were trying to do.
         pendingSave = null;
     }
 });
@@ -1254,12 +1255,17 @@ function renderAccount(state) {
     accountButton.classList.toggle("is-member", signedIn);
     accountButtonLabel.textContent = signedIn ? (state.username || "Account") : "Sign in";
 
+    // Count only games still on the shelf (a removed game can stay in someone's saved list).
+    const savedHere = games
+        ? games.filter(game => state.saved.has(game.id)).length
+        : state.saved.size;
+
     savedFilter.hidden = !signedIn;
-    savedCount.textContent = state.saved.size;
+    savedCount.textContent = savedHere;
 
     document.getElementById("memberName").textContent = state.username || "";
     document.getElementById("memberEmail").textContent = signedIn ? state.user.email : "";
-    document.getElementById("memberSaved").textContent = state.saved.size;
+    document.getElementById("memberSaved").textContent = savedHere;
 
     saveLabels.forEach(({ label, game }) => {
         const saved = state.saved.has(game.id);
@@ -1270,15 +1276,15 @@ function renderAccount(state) {
     });
 
     if (signedIn && accountDialog.open && !authView.hidden) {
-
-        // Just signed in: finish the save that sent them here.
         accountDialog.close();
+    }
 
-        if (pendingSave) {
-            const game = pendingSave;
-            pendingSave = null;
-            if (!state.saved.has(game.id)) saveGame(game);
-        }
+    // Just signed in: finish the save that sent them here, once their
+    // saved list has loaded (so it can't be overwritten by the load).
+    if (signedIn && state.loaded && pendingSave) {
+        const game = pendingSave;
+        pendingSave = null;
+        if (!state.saved.has(game.id)) saveGame(game);
     }
 
     if (!signedIn && savedOnly) {

@@ -44,6 +44,22 @@ If you are using this at school, stop.
   If no game has it, the last game in the list is featured.
 
 
+## Accounts
+
+Players can make an account (username, email, password) and save games to it.
+Accounts run on Supabase (project `xfxoxojmivmwkjevxnoi`):
+
+- `profiles`: each player's username. Usernames are public so sign-up can check they're free.
+- `saved_games`: which games each player saved. Row level security means players can only
+  see, add and remove their own.
+
+The site talks to Supabase from `accounts.js` using the project's publishable key. That key is
+meant to be public; the row level security rules are what protect the data.
+
+In the Supabase dashboard, under Authentication → URL Configuration, the Site URL should be
+`https://maetriqs.github.io/Blooket/` so the confirmation email links back to the site.
+
+
 ## Running it on your own computer
 
 The page loads `games.json`, which browsers block when you open `index.html` straight from your files.
@@ -60,9 +76,10 @@ Then open http://localhost:8000.
 
 - `index.html`, `style.css`, `app.js`: the home page (the shelf, search and game player)
 - `covers.js`: the box art for each game
+- `accounts.js`: sign-in, sign-up and saved games (Supabase)
 - `games.json`: the game list
 - `fonts/`: the Archivo font used by the home page
-- `libs/`: PeerJS and three.js, used by Hue & Seek
+- `libs/`: PeerJS and three.js (used by Hue & Seek) and supabase-js (used for accounts)
 
 
 # Credits to:
@@ -97,3 +114,6 @@ The GameHub home page uses:
 - Archivo (variable, with the width axis) for all its type
   (SIL Open Font License 1.1, Copyright 2020 The Archivo Project Authors: https://github.com/Omnibus-Type/Archivo ).
   A copy is in fonts/archivo-wdth.woff2, with its license in fonts/Archivo-OFL.txt.
+- supabase-js 2.119.2 for accounts
+  (MIT License, Copyright (c) 2020 Supabase: https://github.com/supabase/supabase-js ).
+  A copy is in libs/supabase.min.js.
