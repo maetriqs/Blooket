@@ -49,6 +49,13 @@
     color-scheme: dark;
 }
 
+/* The shelf's own em, inherited as a length so labels can line up with the plank. */
+@property --shelf-em {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 16px;
+}
+
 [hidden],
 .hidden {
     display: none !important;
@@ -326,8 +333,8 @@ button {
 
 .featured-stage {
     position: relative;
-    height: 22em;
-    font-size: clamp(12.5px, 1.5vw, 19px);
+    height: 23.2em;
+    font-size: clamp(13px, 1.7vw, 22px);
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -356,7 +363,7 @@ button {
     position: relative;
     width: var(--w);
     height: var(--h);
-    margin-bottom: 4.6em;
+    margin-bottom: 5.8em;
     transform-style: preserve-3d;
 }
 
@@ -378,8 +385,8 @@ button {
 .turntable {
     position: absolute;
     left: calc(50% - 9.5em);
-    /* centred on the foot of the box, which sits 4.6em above the stage floor */
-    bottom: calc(4.6em - 9.5em);
+    /* centred on the foot of the box, which sits 5.8em above the stage floor */
+    bottom: calc(5.8em - 9.5em);
     width: 19em;
     height: 19em;
     border-radius: 50%;
@@ -493,12 +500,30 @@ button {
 }
 
 .shelves {
+    --shelf-em: 1em;
     font-size: clamp(11px, 3.2vw, 17px);
 }
 
 .shelf {
     position: relative;
     margin-top: 1.4em;
+}
+
+/* Warm light from a strip at the top of each bay, falling off down the wall. */
+.shelf::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    left: -2%;
+    right: -2%;
+    top: -0.4em;
+    bottom: 1em;
+    background:
+        radial-gradient(ellipse 58% 90% at 50% 0%, rgba(255, 196, 128, 0.13), transparent 72%);
+    /* fade in from the top so the light has no hard edge */
+    -webkit-mask-image: linear-gradient(transparent, #000 3em);
+    mask-image: linear-gradient(transparent, #000 3em);
+    pointer-events: none;
 }
 
 .shelf-row {
@@ -862,11 +887,12 @@ button {
     transition: none;
 }
 
-/* Worn edges on the cover. */
+/* Worn edges on the cover, and light falling from above. */
 .face-front::after {
     content: "";
     position: absolute;
     inset: 0;
+    background: linear-gradient(rgba(255, 238, 214, 0.1), transparent 32%, transparent 62%, rgba(0, 0, 0, 0.16));
     box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.1),
         inset 0 0 1.4em rgba(0, 0, 0, 0.2);
@@ -1052,7 +1078,8 @@ button {
 .shelf-label {
     position: absolute;
     left: 50%;
-    top: calc(100% + 1.12em);
+    /* the plywood edge's centre: 1.3 shelf-em below the foot of the box */
+    top: calc(100% + var(--shelf-em) * 1.3);
     z-index: 3;
     height: 1.95em;
     padding: 0 0.75em;
@@ -1063,15 +1090,22 @@ button {
     border-radius: 0.15em;
     background: #f4efe2;
     color: #2b2219;
-    font-size: 0.62em;
+    font-size: max(0.62em, 10px);
     font-weight: 800;
     font-stretch: 88%;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
     box-shadow: 0 0.15em 0.3em rgba(0, 0, 0, 0.35);
+}
+
+/* Invisible padding so the label is easy to hit, especially by thumb. */
+.shelf-label::after {
+    content: "";
+    position: absolute;
+    inset: -0.9em -0.6em;
 }
 
 .shelf-label svg {
@@ -1539,8 +1573,25 @@ button {
 }
 
 @media (max-width: 640px) {
+    .topbar {
+        position: static;
+    }
+
     .topbar-inner {
-        gap: 14px;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        padding: 12px 0;
+    }
+
+    .search {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .account-btn {
+        margin-left: auto;
     }
 
     .wordmark {
@@ -1552,7 +1603,7 @@ button {
     }
 
     .account-btn {
-        max-width: 96px;
+        max-width: 160px;
         padding: 0 10px;
         font-size: 13px;
     }
