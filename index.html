@@ -121,6 +121,12 @@
 
                     <span id="featuredMeta" class="featured-meta"></span>
                 </div>
+
+                <!-- Filled in from this browser's play history; stays hidden until something's been played. -->
+                <div id="recent" class="recent" hidden>
+                    <h3 class="recent-label">Played lately</h3>
+                    <ul id="recentList" class="recent-list"></ul>
+                </div>
             </div>
 
             <div id="featuredStage" class="featured-stage">
@@ -142,7 +148,17 @@
 
                 <span id="gameCount" class="game-count"></span>
 
-                <p class="notice">NO school playing is permitted</p>
+                <button id="randomGame" class="btn-ghost btn-random" type="button" disabled>
+                    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <rect x="2.5" y="2.5" width="15" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="6.8" cy="6.8" r="1.4" fill="currentColor"/>
+                        <circle cx="10" cy="10" r="1.4" fill="currentColor"/>
+                        <circle cx="13.2" cy="13.2" r="1.4" fill="currentColor"/>
+                    </svg>
+                    Random game
+                </button>
+
+                <p class="notice">No playing at school</p>
             </div>
 
 
@@ -175,7 +191,37 @@
 
 
     <footer class="footer">
-        <p>GameHub © 2026</p>
+        <div class="footer-inner">
+
+            <div class="footer-about">
+                <p class="footer-brand" aria-hidden="true">
+                    Game<span class="wordmark-tag">Hub</span>
+                </p>
+                <p>Free browser games, all in one place. For playing at home, not at school.</p>
+            </div>
+
+            <div>
+                <h2 class="footer-head">Shortcuts</h2>
+                <dl class="keys">
+                    <div><dt><kbd>/</kbd></dt><dd>Search the shelf</dd></div>
+                    <div><dt><kbd>Esc</kbd></dt><dd>Clear the search</dd></div>
+                    <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Turn the featured box</dd></div>
+                </dl>
+            </div>
+
+            <div>
+                <h2 class="footer-head">Credits</h2>
+                <ul class="credits">
+                    <li>Super Hexagon by <a href="https://scratch.mit.edu/projects/54931060/" target="_blank" rel="noopener">novice27b</a> on Scratch</li>
+                    <li>Flappy Bird by <a href="https://scratch.mit.edu/projects/17828009/" target="_blank" rel="noopener">HyperPixel</a> on Scratch</li>
+                    <li>Hue &amp; Seek runs on <a href="https://github.com/peers/peerjs" target="_blank" rel="noopener">PeerJS</a> and <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">three.js</a></li>
+                    <li>Set in <a href="https://github.com/Omnibus-Type/Archivo" target="_blank" rel="noopener">Archivo</a></li>
+                </ul>
+            </div>
+
+        </div>
+
+        <p class="footer-base">GameHub © 2026</p>
     </footer>
 
 
@@ -207,6 +253,35 @@
 
 
                 <div class="toolbar-buttons">
+
+                    <button
+                        id="reloadButton"
+                        class="tool-btn"
+                        type="button"
+                        title="Restart the game"
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M12.6 1.6v3.3H9.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="tool-label">Restart</span>
+                    </button>
+
+
+                    <a
+                        id="newTabButton"
+                        class="tool-btn"
+                        href="#"
+                        target="_blank"
+                        rel="noopener"
+                        title="Open in a new tab"
+                    >
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="tool-label">New tab</span>
+                    </a>
+
 
                     <button
                         id="fullscreenButton"
@@ -247,6 +322,10 @@
                 <div id="frameLoading" class="frame-loading" role="status">
                     <p>Loading <span id="frameLoadingName">game</span>…</p>
                     <span class="frame-loading-bar" aria-hidden="true"></span>
+                    <p id="frameSlow" class="frame-slow" hidden>
+                        Big games take a moment. Still stuck?
+                        <a id="frameSlowLink" href="#" target="_blank" rel="noopener">Open it in a new tab</a>
+                    </p>
                 </div>
             </div>
 
