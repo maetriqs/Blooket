@@ -1179,6 +1179,173 @@ button {
 }
 
 
+/* ---------- SCHOOL CHECK ---------- */
+
+/* Covers the whole shop until someone answers. Same pegboard wall as the page. */
+.gate {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    padding: 24px 16px;
+    overflow-y: auto;
+
+    background-color: var(--wall);
+    background-image:
+        radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255, 190, 120, 0.09), transparent 70%),
+        radial-gradient(circle at 50% 46%, var(--wall-hole) 0 2.3px, rgba(255, 235, 210, 0.045) 2.9px, transparent 3.5px);
+    background-size: 100% 1000px, 26px 26px;
+    background-repeat: no-repeat, repeat;
+    background-position: top center, 13px 13px;
+}
+
+html.gate-passed .gate {
+    display: none;
+}
+
+html:not(.gate-passed) body {
+    overflow: hidden;
+}
+
+.gate-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.28em;
+    color: var(--ink);
+    font-size: 21px;
+    font-weight: 850;
+    font-stretch: 118%;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+/* A notice taped to the wall, like the house rule on the shelf. */
+.gate-card {
+    position: relative;
+    width: min(440px, 100%);
+    padding: 34px 30px 30px;
+    background: var(--paper);
+    color: #231c15;
+    transform: rotate(-1.2deg);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    outline: none;
+    animation: gate-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.gate-card::before,
+.gate-card::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    width: 64px;
+    height: 20px;
+    background: rgba(236, 222, 182, 0.6);
+}
+
+.gate-card::before {
+    left: -14px;
+    transform: rotate(-24deg);
+}
+
+.gate-card::after {
+    right: -14px;
+    transform: rotate(20deg);
+}
+
+.gate-kicker {
+    margin-bottom: 10px;
+    color: var(--accent-press);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.gate-title {
+    font-size: clamp(30px, 7vw, 40px);
+    font-weight: 900;
+    font-stretch: 76%;
+    line-height: 0.95;
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+
+.gate-text {
+    margin: 14px 0 24px;
+    color: #5a4d40;
+    font-size: 16px;
+}
+
+.gate-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Yes and No look the same on purpose: neither answer is the "right" one to click. */
+.gate-btn {
+    height: 52px;
+    border: 0;
+    border-radius: 3px;
+    background: #231c15;
+    color: var(--paper);
+    font-size: 18px;
+    font-weight: 800;
+    font-stretch: 92%;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #000;
+    transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+}
+
+.gate-btn:hover {
+    background: #3a2f25;
+}
+
+.gate-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #000;
+}
+
+.gate-btn:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.gate-btn--quiet {
+    grid-column: 1 / -1;
+    background: transparent;
+    color: #231c15;
+    box-shadow: inset 0 0 0 2px #231c15;
+}
+
+.gate-btn--quiet:hover {
+    background: rgba(35, 28, 21, 0.08);
+}
+
+.gate-btn--quiet:active {
+    transform: none;
+    box-shadow: inset 0 0 0 2px #231c15;
+}
+
+@keyframes gate-in {
+    from {
+        opacity: 0;
+        transform: translateY(-14px) rotate(-3deg);
+    }
+    to {
+        opacity: 1;
+        transform: rotate(-1.2deg);
+    }
+}
+
+
 /* ---------- SMALLER SCREENS ---------- */
 
 @media (max-width: 900px) {
@@ -1238,6 +1405,10 @@ button {
     .tool-label {
         display: none;
     }
+
+    .gate-card {
+        padding: 30px 22px 24px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1249,7 +1420,8 @@ button {
     }
 
     .modal-backdrop,
-    .game-window {
+    .game-window,
+    .gate-card {
         animation: none;
     }
 

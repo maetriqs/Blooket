@@ -888,6 +888,11 @@ document.addEventListener(
     "keydown",
     event => {
 
+        // The school check is a dialog of its own; leave its keys alone.
+        if (schoolCheckOpen()) {
+            return;
+        }
+
         const modalOpen =
             !gameModal.classList.contains("hidden");
 
@@ -991,6 +996,87 @@ async function loadGames() {
 
         gamesGrid.appendChild(message);
     }
+}
+
+
+/*
+    School check. Asked once per browser tab before the shelf shows.
+    "Yes" shows a come-back-later note, "No" lets you in.
+    (index.html's <head> skips it early if this tab already said "No".)
+*/
+
+const gateCard =
+    document.querySelector("#schoolGate .gate-card");
+
+const gateAsk =
+    document.getElementById("gateAsk");
+
+const gateStop =
+    document.getElementById("gateStop");
+
+const gateBackButton =
+    document.getElementById("gateBack");
+
+// Everything behind the check; made inert so keyboards and screen readers can't reach it.
+const pageBehindGate = [
+    document.querySelector(".topbar"),
+    document.querySelector("main"),
+    document.querySelector(".footer")
+];
+
+function schoolCheckOpen() {
+    return !document.documentElement.classList.contains("gate-passed");
+}
+
+function setPageInert(inert) {
+    pageBehindGate.forEach(part => {
+        if (part) {
+            part.inert = inert;
+        }
+    });
+}
+
+function showGateStep(step) {
+
+    const stop = step === "stop";
+
+    gateAsk.hidden = stop;
+    gateStop.hidden = !stop;
+
+    gateCard.setAttribute("aria-labelledby", stop ? "gateStopTitle" : "gateTitle");
+    gateCard.setAttribute("aria-describedby", stop ? "gateStopText" : "gateText");
+
+    if (stop) {
+        gateBackButton.focus();
+    } else {
+        gateCard.focus();
+    }
+}
+
+document.getElementById("gateYes").addEventListener("click", () => {
+    showGateStep("stop");
+});
+
+gateBackButton.addEventListener("click", () => {
+    showGateStep("ask");
+});
+
+document.getElementById("gateNo").addEventListener("click", () => {
+
+    document.documentElement.classList.add("gate-passed");
+
+    try {
+        sessionStorage.setItem("gamehub.atSchool", "no");
+    } catch (error) {
+        // Storage blocked: the question just comes back next time.
+    }
+
+    setPageInert(false);
+});
+
+if (schoolCheckOpen()) {
+    setPageInert(true);
+    gateCard.focus();
 }
 
 

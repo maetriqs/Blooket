@@ -11,9 +11,61 @@
 
     <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./style.css">
+
+    <script>
+        // Skip the school check if this tab already answered "No" (runs before the page paints).
+        try {
+            if (sessionStorage.getItem("gamehub.atSchool") === "no") {
+                document.documentElement.classList.add("gate-passed");
+            }
+        } catch (error) { /* storage blocked: just ask again */ }
+    </script>
 </head>
 
 <body>
+
+    <!-- School check, shown before the shelf. -->
+    <div id="schoolGate" class="gate">
+
+        <p class="gate-brand" aria-hidden="true">
+            Game<span class="wordmark-tag">Hub</span>
+        </p>
+
+        <div
+            class="gate-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gateTitle"
+            aria-describedby="gateText"
+            tabindex="-1"
+        >
+            <div id="gateAsk">
+                <p class="gate-kicker">Quick check</p>
+
+                <h2 id="gateTitle" class="gate-title">Are you at school right now?</h2>
+
+                <p id="gateText" class="gate-text">GameHub isn't for school. Be honest.</p>
+
+                <div class="gate-buttons">
+                    <button id="gateYes" class="gate-btn" type="button">Yes</button>
+                    <button id="gateNo" class="gate-btn" type="button">No</button>
+                </div>
+            </div>
+
+            <div id="gateStop" hidden>
+                <p class="gate-kicker">Not now</p>
+
+                <h2 id="gateStopTitle" class="gate-title">Then the games can wait.</h2>
+
+                <p id="gateStopText" class="gate-text">No playing at school. Come back once you're home.</p>
+
+                <div class="gate-buttons">
+                    <button id="gateBack" class="gate-btn gate-btn--quiet" type="button">Go back</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
 
     <header class="topbar">
         <div class="topbar-inner">
