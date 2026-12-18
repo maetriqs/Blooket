@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<!-- By The_headphones -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shutter</title>
+<style>
+  @font-face {
+    font-family: "Archivo Variable";
+    src: url("fonts/archivo-wdth.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+  }
+  :root {
+    --accent: #f0a030;
+    --ink: #ece3cf;
+    --dim: #9c9080;
+    --bg: #0f0b08;
+    --card: #15100c;
+    --font: "Archivo Variable", "Archivo", "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+  body { font-family: var(--font); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #app { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start;
+         padding: 22px 30px; pointer-events: none; transition: opacity .3s; }
+  #hud.off { opacity: 0; }
+  .tbox { display: flex; flex-direction: column; line-height: 1; }
+  .tlabel, .slabel { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: var(--dim); font-stretch: 110%; }
+  #tv { font-size: 46px; font-weight: 800; font-stretch: 112%; font-variant-numeric: tabular-nums; color: var(--ink); margin-top: 6px; letter-spacing: -.01em; }
+  #tv small { font-size: 22px; font-weight: 600; color: var(--dim); margin-left: 3px; }
+  .sbox { text-align: right; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+  #sn { font-size: 20px; font-weight: 800; font-stretch: 120%; color: var(--accent); margin-top: 8px; letter-spacing: .04em; }
+  #bestv { font-size: 14px; font-weight: 600; color: var(--dim); margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+  /* stage progress ticks */
+  #ticks { display: flex; gap: 4px; margin-top: 10px; }
+  #ticks i { width: 14px; height: 4px; background: rgba(236,227,207,.16); }
+  #ticks i.on { background: var(--accent); }
+
+  #btns { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 10px; }
+  .ibtn { width: 48px; height: 48px; border: 1.5px solid rgba(236,227,207,.28); background: rgba(15,11,8,.72); color: var(--ink);
+          display: grid; place-items: center; cursor: pointer; border-radius: 4px; touch-action: manipulation; }
+  .ibtn:hover { border-color: var(--accent); color: var(--accent); }
+  .ibtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ibtn svg { width: 22px; height: 22px; }
+
+  /* ---------- panels ---------- */
+  .panel { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(10,7,5,.55); }
+  .panel.hidden { display: none; }
+  .card { position: relative; width: min(460px, 100%); background: var(--card); border: 1.5px solid rgba(236,227,207,.14);
+          padding: 30px 30px 26px; border-radius: 3px; }
+  /* viewfinder corner marks on cards */
+  .card::before, .card::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--accent); }
+  .card::before { left: -7px; top: -7px; border-right: 0; border-bottom: 0; }
+  .card::after { right: -7px; bottom: -7px; border-left: 0; border-top: 0; }
+  .kicker { font-size: 13px; font-weight: 600; letter-spacing: .24em; color: var(--accent); font-stretch: 115%; }
+  h1 { font-size: clamp(40px, 11vw, 60px); font-weight: 900; font-stretch: 125%; letter-spacing: -.02em; line-height: .95; margin: 10px 0 12px; color: var(--ink); }
+  h2 { font-size: clamp(34px, 9vw, 46px); font-weight: 900; font-stretch: 125%; line-height: 1; margin: 10px 0 18px; }
+  .lede { font-size: 16px; line-height: 1.45; color: #c8bca8; max-width: 34ch; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; margin: 22px 0 24px; font-size: 14px; color: #c8bca8; align-items: center; }
+  .keys b { display: inline-flex; gap: 4px; }
+  kbd { font-family: var(--font); font-size: 13px; font-weight: 700; min-width: 28px; height: 26px; padding: 0 6px; display: inline-grid; place-items: center;
+        border: 1.5px solid rgba(236,227,207,.3); border-bottom-width: 3px; border-radius: 3px; color: var(--ink); }
+  .go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; border: 0; border-radius: 3px;
+        background: var(--accent); color: #140e09; font-family: var(--font); font-size: 18px; font-weight: 800; font-stretch: 118%;
+        letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+  .go:hover { filter: brightness(1.08); }
+  .go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .hint { margin-top: 12px; font-size: 13px; color: var(--dim); text-align: center; letter-spacing: .04em; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(236,227,207,.12); border: 1px solid rgba(236,227,207,.12); margin-bottom: 22px; }
+  .stat { background: var(--card); padding: 14px 14px 12px; }
+  .stat.wide { grid-column: 1 / -1; }
+  .stat span { display: block; font-size: 13px; letter-spacing: .18em; color: var(--dim); font-weight: 600; }
+  .stat strong { display: block; font-size: 30px; font-weight: 800; font-stretch: 112%; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat.wide strong { font-size: 20px; color: var(--accent); font-stretch: 120%; }
+  .newbest { display: inline-block; margin-left: 8px; font-size: 13px; letter-spacing: .14em; background: var(--accent); color: #140e09; padding: 3px 7px; vertical-align: middle; font-weight: 800; }
+  .newbest.hidden { display: none; }
+
+  @media (max-width: 560px) {
+    #hud { padding: 14px 16px; }
+    #tv { font-size: 38px; }
+    #sn { font-size: 16px; }
+    .card { padding: 24px 20px 20px; }
+    .keys { margin: 18px 0 20px; }
+  }
+  @media (max-height: 520px) {
+    .card { padding: 18px 22px; }
+    h1 { font-size: 44px; margin: 6px 0 6px; }
+    .keys { margin: 12px 0 14px; gap: 6px 12px; }
+    .lede { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-label="Shutter game area"></canvas>
+
+  <div id="hud" class="off">
+    <div class="tbox">
+      <span class="tlabel">EXPOSURE</span>
+      <span id="tv">0.0<small>s</small></span>
+    </div>
+    <div class="sbox">
+      <span class="slabel">STAGE</span>
+      <span id="sn">I · AMBER</span>
+      <div id="ticks"><i></i><i></i><i></i><i></i><i></i></div>
+      <span id="bestv">BEST 0.0</span>
+    </div>
+  </div>
+
+  <div id="btns">
+    <button class="ibtn" id="pauseBtn" aria-label="Pause (P)" title="Pause (P)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+    </button>
+    <button class="ibtn" id="muteBtn" aria-label="Mute (M)" title="Sound (M)"></button>
+  </div>
+
+  <div class="panel" id="startP">
+    <div class="card">
+      <div class="kicker">A REFLEX GAME</div>
+      <h1>SHUTTER</h1>
+      <p class="lede">The blades are closing. Swing your marker around the core and slip through each gap before the aperture shuts.</p>
+      <div class="keys">
+        <b><kbd>&larr;</kbd><kbd>&rarr;</kbd></b><span>or <kbd>A</kbd> <kbd>D</kbd> to orbit</span>
+        <b><kbd>Touch</kbd></b><span>hold the left or right half</span>
+        <b><kbd>P</kbd></b><span>pause &nbsp; <kbd>M</kbd> sound</span>
+      </div>
+      <button class="go" id="startBtn">OPEN SHUTTER</button>
+      <div class="hint">Space / Enter / tap to start</div>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="overP">
+    <div class="card">
+      <div class="kicker">APERTURE CLOSED</div>
+      <h2>CRUSHED</h2>
+      <div class="stats">
+        <div class="stat"><span>TIME</span><strong id="oTime">0.0s</strong></div>
+        <div class="stat"><span>BEST <em class="newbest hidden" id="oNew">NEW</em></span><strong id="oBest">0.0s</strong></div>
+        <div class="stat wide"><span>STAGE REACHED</span><strong id="oStage">I · AMBER</strong></div>
+      </div>
+      <button class="go" id="againBtn">AGAIN</button>
+      <div class="hint">Space / Enter / R &middot; or tap anywhere</div>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="pauseP">
+    <div class="card">
+      <div class="kicker">HOLD</div>
+      <h2>PAUSED</h2>
+      <button class="go" id="resumeBtn">RESUME</button>
+      <div class="hint">Space / Enter / P &middot; or tap anywhere</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// By The_headphones
+(() => {
+"use strict";
+
+const TAU = Math.PI * 2;
+const GAME = "shutter";
+const KEY_BEST = "gamehub." + GAME + ".best";
+const KEY_MUTE = "gamehub." + GAME + ".muted";
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+};
+
+const reduceMQ = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+const reduced = () => !!(reduceMQ && reduceMQ.matches);
+
+/* ---------- world constants (arena units) ---------- */
+const CORE_R = 58;      // core polygon radius
+const TRACK_R = 84;     // marker orbit (polygon radius)
+const MARK_R = 7.5;     // marker size
+const MORPH_TIME = 0.8;
+
+/* Stages: one strong blade colour each */
+const STAGES = [
+  { name: "AMBER",     col: [240, 160, 48] },
+  { name: "SAFELIGHT", col: [232, 67, 46] },
+  { name: "CYANOTYPE", col: [34, 182, 166] },
+  { name: "BLEACH",    col: [236, 227, 207] },
+  { name: "LIMELIGHT", col: [180, 211, 53] }
+];
+const STAGE_LEN = 15;
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
+const stageLabel = i => (ROMAN[i] || String(i + 1)) + " · " + STAGES[i % 5].name;
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const cvs = $("c"), ctx = cvs.getContext("2d");
+const hud = $("hud"), tv = $("tv"), sn = $("sn"), bestv = $("bestv"), ticks = $("ticks").children;
+const startP = $("startP"), overP = $("overP"), pauseP = $("pauseP");
+const muteBtn = $("muteBtn"), pauseBtn = $("pauseBtn");
+
+/* ---------- canvas sizing ---------- */
+let W = 0, H = 0, DPR = 1, scale = 1, cx = 0, cy = 0, spawnD = 700, vignette = null;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+  cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+  const portrait = H > W * 1.15;
+  scale = Math.min(W, H * 0.92) / (portrait ? 430 : 480);
+  cx = W / 2; cy = portrait ? H * 0.53 : H / 2 + 10;
+  const far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  spawnD = far / scale + 40;
+  vignette = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.25, cx, cy, far);
+  vignette.addColorStop(0, "rgba(0,0,0,0)");
+  vignette.addColorStop(1, "rgba(0,0,0,0.62)");
+}
+window.addEventListener("resize", resize);
+
+/* film grain tile, generated once */
+const grain = document.createElement("canvas");
+grain.width = grain.height = 128;
+{
+  const g = grain.getContext("2d"), img = g.createImageData(128, 128);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255 | 0;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+let grainPat = null;
+
+/* ---------- helpers ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+const ri = n => Math.floor(Math.random() * n);
+const rs = () => (Math.random() < 0.5 ? -1 : 1);
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+const rgb = (c, a) => a === undefined
+  ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`
+  : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+/* ---------- audio (synthesized, starts after a gesture) ---------- */
+let actx = null, master = null, muted = store.get(KEY_MUTE) === "1", noiseBuf = null;
+function ensureAudio() {
+  if (!actx) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = muted ? 0 : 0.55;
+      master.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.5, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { actx = null; }
+  } else if (actx.state === "suspended") { actx.resume().catch(() => {}); }
+}
+function audioOK() { return actx && !muted && actx.state === "running"; }
+function tone(freq, dur, type, vol, when, slideTo) {
+  const t = actx.currentTime + (when || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, freq, q, when) {
+  const t = actx.currentTime + (when || 0);
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+}
+const sfx = {
+  beat(accent, bar) {
+    if (!audioOK()) return;
+    // wooden metronome tick + soft low pulse on the downbeat
+    noise(0.03, accent ? 0.35 : 0.2, accent ? 3200 : 2400, 6);
+    tone(accent ? 1240 : 930, 0.045, "triangle", accent ? 0.16 : 0.09);
+    if (accent) tone(110, 0.22, "sine", 0.32, 0, 55);
+    if (bar && !accent) tone(220, 0.1, "sine", 0.05);
+  },
+  shutter() {
+    if (!audioOK()) return;
+    noise(0.04, 0.5, 1800, 2); noise(0.05, 0.45, 1200, 2, 0.07);
+    tone(640, 0.08, "square", 0.04, 0.07);
+  },
+  morph() { if (audioOK()) { tone(300, 0.35, "sine", 0.08, 0, 600); noise(0.12, 0.12, 900, 1); } },
+  bump() { if (audioOK()) noise(0.035, 0.18, 700, 3); },
+  death() {
+    if (!audioOK()) return;
+    noise(0.5, 0.6, 500, 0.8); tone(180, 0.6, "sawtooth", 0.12, 0, 40); tone(90, 0.7, "sine", 0.4, 0, 30);
+  },
+  start() { if (audioOK()) { noise(0.05, 0.4, 2500, 3); tone(520, 0.12, "triangle", 0.1, 0.05, 1040); } }
+};
+const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function setMuted(m) {
+  muted = m; store.set(KEY_MUTE, m ? "1" : "0");
+  muteBtn.innerHTML = m ? ICON_OFF : ICON_ON;
+  muteBtn.setAttribute("aria-label", m ? "Unmute (M)" : "Mute (M)");
+  if (master) master.gain.setTargetAtTime(m ? 0 : 0.55, actx.currentTime, 0.02);
+}
+setMuted(muted);
+
+/* ---------- game state ---------- */
+let best = parseFloat(store.get(KEY_BEST)) || 0;
+const S = {
+  mode: "start",           // start | play | dying | over | paused
+  t: 0,                    // survival time
+  n: 5,                    // current side count
+  nFrom: 5, nTo: 5, morphP: 1, morphing: false, pendingN: 0,
+  shapeTimer: 13,
+  view: 0, spin: 1, spinTarget: 1, flipTimer: 9,
+  theta: 0, vel: 0, lastDir: 0,
+  walls: [], cursor: 0,
+  stage: 0, col: STAGES[0].col.slice(), colFrom: STAGES[0].col.slice(), colT: 1,
+  flash: 0, ring: 0, shake: 0, pulse: 0, beatAcc: 0, beatN: 0,
+  deathT: 0, overAt: 0, bumpCD: 0, trail: [],
+  patternCount: 0
+};
+
+/* difficulty curve: gentle opening, ramps over ~90s */
+function diff(t) {
+  const k = clamp(t / 90, 0, 1), e = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
+  return {
+    speed: Math.min(560, 190 + 300 * e + Math.max(0, t - 90) * 1.5),
+    omega: 6.0 + 1.8 * e,                       // marker angular speed (rad/s)
+    spin: (0.32 + 1.05 * e) * (reduced() ? 0.6 : 1),
+    margin: 0.5 - 0.3 * e                        // reaction slack (s)
+  };
+}
+
+/* ---------- geometry: vertex directions with smooth side-count morph ---------- */
+let VX = [], VY = [], VA = [], VCOUNT = 0;
+function computeVerts() {
+  const a = S.nFrom, b = S.nTo, p = S.morphing ? easeInOut(S.morphP) : 1;
+  const m = S.morphing ? Math.max(a, b) : S.n;
+  VCOUNT = m;
+  for (let k = 0; k <= m; k++) {
+    let ang;
+    if (!S.morphing) ang = k * TAU / S.n;
+    else ang = lerp(Math.min(k, a) * TAU / a, Math.min(k, b) * TAU / b, p);
+    VA[k] = ang; VX[k] = Math.cos(ang); VY[k] = Math.sin(ang);
+  }
+}
+const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+/* point on the polygon outline of radius r at angle th (ray / edge intersection) */
+function polyPoint(th, r) {
+  const dx = Math.cos(th), dy = Math.sin(th), a = mod(th, TAU);
+  for (let k = 0; k < VCOUNT; k++) {
+    if (VA[k + 1] - VA[k] < 1e-6 || a < VA[k] || a > VA[k + 1]) continue;
+    // intersect ray with edge V_k -> V_{k+1}
+    const ex = VX[k + 1] - VX[k], ey = VY[k + 1] - VY[k];
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) break;
+    const tt = (VX[k] * ey - VY[k] * ex) / den;
+    return [dx * tt * r, dy * tt * r];
+  }
+  return [dx * r, dy * r];
+}
+const slotOf = th => Math.floor(mod(th, TAU) / (TAU / S.n)) % S.n;
+
+/* ---------- wall patterns (all hand-designed & solvable) ----------
+   Each returns rows: { at: seconds after pattern start, th: thickness in seconds, mask: [bool per slot] }.
+   u = time to cross one slot, m = reaction slack. */
+const allBut = (n, gaps) => { const m = new Array(n).fill(true); gaps.forEach(g => (m[mod(g, n)] = false)); return m; };
+const PATTERNS = {
+  // a single ring, one gap; sometimes a follow-up ring
+  aperture(n, u, m) {
+    const th = 0.15, g = ri(n), rows = [{ at: 0, th, mask: allBut(n, [g]) }];
+    if (Math.random() < 0.6) {
+      const k = 1 + ri(Math.floor(n / 2)), g2 = g + rs() * k;
+      rows.push({ at: th + k * u * 1.15 + m, th, mask: allBut(n, [g2]) });
+    }
+    return rows;
+  },
+  // two opposite gaps: the gentle opener
+  twin(n, u, m) {
+    const th = 0.15, rows = [], h = Math.floor(n / 2);
+    let g = ri(n);
+    const count = 2 + ri(2);
+    for (let i = 0; i < count; i++) {
+      rows.push({ at: i * (th + u * 1.4 + m * 1.2), th, mask: allBut(n, [g, g + h]) });
+      g += rs();
+    }
+    return rows;
+  },
+  // alternating halves
+  alternate(n, u, m) {
+    const th = 0.11, rows = [], off = ri(2), count = 4 + ri(2);
+    for (let i = 0; i < count; i++) {
+      const mask = [];
+      for (let s = 0; s < n; s++) mask.push((s + i + off) % 2 === 0);
+      rows.push({ at: i * (th + u * 1.2 + m), th, mask });
+    }
+    return rows;
+  },
+  // the gap winds around the core one slot per row
+  spiral(n, u, m) {
+    const th = 0.08, rows = [], dir = rs(), g = ri(n), count = n + 2;
+    for (let i = 0; i < count; i++) rows.push({ at: i * (th + u * 1.12 + m * 0.55), th, mask: allBut(n, [g + dir * i]) });
+    return rows;
+  },
+  // gap jumps two slots back and forth
+  zigzag(n, u, m) {
+    const th = 0.1, rows = [], dir = rs(), g = ri(n), count = 4 + ri(2);
+    for (let i = 0; i < count; i++) rows.push({ at: i * (th + 2 * u * 1.12 + m * 0.75), th, mask: allBut(n, [g + (i % 2) * 2 * dir]) });
+    return rows;
+  },
+  // camera iris: blades close one by one, leaving a single gap
+  shutter(n, u, m) {
+    const th = 0.1, rows = [], dir = rs(), s = ri(n);
+    let i = 0;
+    for (let k = 1; k <= n - 1; k++, i++) {
+      const mask = new Array(n).fill(false);
+      for (let j = 0; j < k; j++) mask[mod(s + dir * j, n)] = true;
+      rows.push({ at: i * (th + u * 1.12 + m * 0.6), th, mask, iris: true });
+    }
+    // final closed ring held for two beats
+    const fin = rows[rows.length - 1].mask;
+    rows.push({ at: i * (th + u * 1.12 + m * 0.6), th: th * 2.2, mask: fin.slice(), iris: true });
+    return rows;
+  }
+};
+function pickPattern(t) {
+  const pool = t < 9 ? [["twin", 3], ["aperture", 2]]
+    : t < 20 ? [["twin", 1], ["aperture", 3], ["alternate", 2], ["shutter", 2]]
+    : [["aperture", 2], ["alternate", 2], ["shutter", 3], ["spiral", 2], ["zigzag", 2], ["twin", 0.5]];
+  let tot = 0; pool.forEach(p => (tot += p[1]));
+  let r = Math.random() * tot;
+  for (const p of pool) { if ((r -= p[1]) <= 0) return p[0]; }
+  return pool[0][0];
+}
+function spawnPattern(d) {
+  const n = S.n, u = (TAU / n) / d.omega;
+  const name = pickPattern(S.t);
+  const rows = PATTERNS[name](n, u, d.margin);
+  const gapT = Math.ceil(n / 2) * u * 1.1 + d.margin + 0.12;
+  const base = Math.max(S.cursor + gapT * d.speed, spawnD);
+  const id = ++S.patternCount;
+  for (const r of rows) {
+    const di = base + r.at * d.speed, th = r.th * d.speed;
+    for (let s = 0; s < n; s++) if (r.mask[s]) S.walls.push({ slot: s, d: di, th, row: id, iris: !!r.iris });
+    S.cursor = Math.max(S.cursor, di + th);
+  }
+}
+
+/* ---------- lifecycle ---------- */
+function resetRun() {
+  S.t = 0; S.n = S.nFrom = S.nTo = 5; S.morphing = false; S.morphP = 1; S.pendingN = 0;
+  S.shapeTimer = 13; S.view = rand(0, TAU); S.spin = S.spinTarget = rs(); S.flipTimer = rand(8, 12);
+  S.theta = -Math.PI / 2 - S.view; S.vel = 0; S.walls = [];
+  S.cursor = TRACK_R + 1.4 * diff(0).speed; // ~2s of calm before the first blades arrive S.stage = 0;
+  S.col = STAGES[0].col.slice(); S.colT = 1; S.flash = 0; S.ring = 0; S.shake = 0;
+  S.beatAcc = 0; S.beatN = 0; S.trail = []; S.deathT = 0;
+  updateStageHUD();
+}
+function startGame() {
+  ensureAudio();
+  resetRun();
+  S.mode = "play";
+  startP.classList.add("hidden"); overP.classList.add("hidden"); pauseP.classList.add("hidden");
+  hud.classList.remove("off");
+  sfx.start();
+  cvs.focus && cvs.focus();
+}
+function die() {
+  S.mode = "dying"; S.deathT = 0;
+  if (!reduced()) S.shake = 1;
+  S.flash = reduced() ? 0 : 0.9;
+  sfx.death();
+  const time = Math.floor(S.t * 10) / 10;
+  const isBest = time > best;
+  if (isBest) { best = time; store.set(KEY_BEST, String(best)); }
+  $("oTime").textContent = time.toFixed(1) + "s";
+  $("oBest").textContent = best.toFixed(1) + "s";
+  $("oNew").classList.toggle("hidden", !isBest);
+  $("oStage").textContent = stageLabel(S.stage);
+}
+function showOver() {
+  S.mode = "over"; S.overAt = performance.now();
+  overP.classList.remove("hidden");
+  hud.classList.add("off");
+  $("againBtn").focus({ preventScroll: true });
+}
+function pause() {
+  if (S.mode !== "play") return;
+  S.mode = "paused"; pauseP.classList.remove("hidden");
+  keys.left = keys.right = false; pointers.clear();
+}
+function resume() {
+  if (S.mode !== "paused") return;
+  ensureAudio();
+  S.mode = "play"; pauseP.classList.add("hidden");
+}
+function updateStageHUD() {
+  sn.textContent = stageLabel(S.stage);
+  const within = S.stage % 5;
+  for (let i = 0; i < ticks.length; i++) ticks[i].classList.toggle("on", i <= within);
+  bestv.textContent = "BEST " + best.toFixed(1);
+  document.documentElement.style.setProperty("--accent", rgb(STAGES[S.stage % 5].col));
+}
+
+/* ---------- input ---------- */
+const keys = { left: false, right: false };
+const pointers = new Map();
+window.addEventListener("keydown", e => {
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") { keys.left = true; e.preventDefault(); }
+  else if (k === "ArrowRight" || k === "d" || k === "D") { keys.right = true; e.preventDefault(); }
+  else if (k === " " || k === "Enter") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (S.mode === "start") startGame();
+    else if (S.mode === "over") startGame();
+    else if (S.mode === "paused") resume();
+  } else if (k === "r" || k === "R") {
+    if (S.mode === "over" || S.mode === "play" || S.mode === "paused") startGame();
+  } else if (k === "m" || k === "M") { ensureAudio(); setMuted(!muted); }
+  else if (k === "p" || k === "P" || k === "Escape") {
+    if (S.mode === "play") pause(); else if (S.mode === "paused") resume();
+  }
+});
+window.addEventListener("keyup", e => {
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = false;
+  else if (k === "ArrowRight" || k === "d" || k === "D") keys.right = false;
+});
+cvs.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  ensureAudio();
+  if (S.mode === "start") { startGame(); return; }
+  pointers.set(e.pointerId, e.clientX < W / 2 ? -1 : 1);
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cvs.addEventListener("pointermove", e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e.clientX < W / 2 ? -1 : 1);
+});
+const dropPointer = e => pointers.delete(e.pointerId);
+cvs.addEventListener("pointerup", dropPointer);
+cvs.addEventListener("pointercancel", dropPointer);
+cvs.addEventListener("lostpointercapture", dropPointer);
+cvs.addEventListener("contextmenu", e => e.preventDefault());
+
+// panels: tapping the backdrop (or the button) acts
+startP.addEventListener("pointerdown", e => { if (e.target.closest(".go")) return; e.preventDefault(); startGame(); });
+overP.addEventListener("pointerdown", e => {
+  if (e.target.closest(".go")) return;
+  e.preventDefault();
+  if (performance.now() - S.overAt > 250) startGame();
+});
+pauseP.addEventListener("pointerdown", e => { if (e.target.closest(".go")) return; e.preventDefault(); resume(); });
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("resumeBtn").addEventListener("click", resume);
+muteBtn.addEventListener("click", () => { ensureAudio(); setMuted(!muted); });
+pauseBtn.addEventListener("click", () => { if (S.mode === "play") pause(); else if (S.mode === "paused") resume(); });
+// buttons should not steal keyboard Space (it would double-trigger)
+document.querySelectorAll("button").forEach(b => b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.preventDefault(); }));
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+window.addEventListener("blur", pause);
+
+function inputDir() {
+  let d = 0;
+  if (keys.left) d -= 1;
+  if (keys.right) d += 1;
+  for (const v of pointers.values()) d += v;
+  return clamp(d, -1, 1);
+}
+
+/* ---------- simulation ---------- */
+function covers(w, r, pad) { return w.d - pad <= r && w.d + w.th + pad >= r; }
+
+function stepWorld(dt, d, live) {
+  // view rotation with occasional smooth reversal
+  S.flipTimer -= dt;
+  if (S.flipTimer <= 0) { S.spinTarget *= -1; S.flipTimer = rand(6, 12); }
+  S.spin += (S.spinTarget - S.spin) * Math.min(1, dt * 1.6);
+  S.view += S.spin * d.spin * dt;
+
+  // walls close in
+  const mv = d.speed * dt;
+  for (const w of S.walls) w.d -= mv;
+  S.cursor -= mv;
+  for (let i = S.walls.length - 1; i >= 0; i--) if (S.walls[i].d + S.walls[i].th < CORE_R) S.walls.splice(i, 1);
+
+  // side-count morph / spawning
+  if (S.morphing) {
+    S.morphP += dt / MORPH_TIME;
+    if (S.morphP >= 1) { S.morphing = false; S.morphP = 1; S.n = S.nTo; S.nFrom = S.n; S.cursor = 0; }
+  } else if (S.pendingN) {
+    // wait until every wall has passed the marker, then morph
+    if (S.walls.every(w => w.d + w.th < TRACK_R - 8)) {
+      S.nFrom = S.n; S.nTo = S.pendingN; S.pendingN = 0; S.morphing = true; S.morphP = 0;
+      S.walls.length = 0;
+      sfx.morph();
+    }
+  } else {
+    S.shapeTimer -= dt;
+    const gapT = Math.ceil(S.n / 2) * ((TAU / S.n) / d.omega) * 1.1 + d.margin + 0.12;
+    if (S.cursor + gapT * d.speed <= spawnD + 40) {
+      if (S.shapeTimer <= 0) {
+        const opts = (live && S.t < 20 ? [4, 5, 6] : [4, 5, 6, 7, 8]).filter(x => x !== S.n);
+        S.pendingN = opts[ri(opts.length)];
+        S.shapeTimer = rand(10, 15);
+      } else spawnPattern(d);
+    }
+  }
+}
+
+function stepPlayer(dt, d) {
+  const dir = inputDir();
+  // a little acceleration so taps feel precise but holds are snappy
+  const target = dir * d.omega;
+  S.vel += (target - S.vel) * Math.min(1, dt * 28);
+  if (Math.abs(S.vel) < 0.01) S.vel = 0;
+  if (dir) S.lastDir = dir;
+  if (S.morphing) { S.theta += S.vel * dt; return; }
+
+  const sw = TAU / S.n;
+  const cur = slotOf(S.theta);
+  let next = S.theta + S.vel * dt;
+  const ns = slotOf(next);
+  if (ns !== cur) {
+    // crossing into a neighbour: blocked if a wall there spans the track (side-on hit)
+    if (S.walls.some(w => w.slot === ns && covers(w, TRACK_R, MARK_R * 0.5))) {
+      const edge = (S.vel > 0 ? (cur + 1) * sw - 0.002 : cur * sw + 0.002);
+      // keep theta's winding consistent with edge
+      const base = S.theta - mod(S.theta, TAU);
+      next = base + edge;
+      if (S.bumpCD <= 0) { sfx.bump(); S.bumpCD = 0.25; }
+      S.vel *= 0.2;
+    }
+  }
+  S.theta = next;
+  // crushed by an inner face in the current slot
+  const s = slotOf(S.theta);
+  for (const w of S.walls) if (w.slot === s && covers(w, TRACK_R, -1)) { die(); return; }
+}
+
+function update(dt) {
+  S.bumpCD -= dt;
+  if (S.mode === "play") {
+    S.t += dt;
+    const d = diff(S.t);
+    stepWorld(dt, d, true);
+    stepPlayer(dt, d);
+    // stage change every 15s
+    const st = Math.floor(S.t / STAGE_LEN);
+    if (st !== S.stage) {
+      S.stage = st;
+      S.colFrom = S.col.slice(); S.colT = 0;
+      if (!reduced()) { S.flash = 0.55; S.ring = 1; }
+      sfx.shutter();
+      updateStageHUD();
+    }
+  } else if (S.mode === "start") {
+    stepWorld(dt, diff(6), false);
+  } else if (S.mode === "dying") {
+    S.deathT += dt;
+    S.view += S.spin * 0.25 * dt;
+    if (S.deathT > 0.75) showOver();
+  } else if (S.mode === "over") {
+    S.view += S.spin * 0.15 * dt;
+  }
+
+  // metronome / beat pulse (runs on start screen too)
+  if (S.mode === "play" || S.mode === "start") {
+    const bpm = 96 + Math.min(S.stage, 8) * 7;
+    S.beatAcc += dt * bpm / 60;
+    if (S.beatAcc >= 1) {
+      S.beatAcc -= 1; S.beatN++;
+      S.pulse = 1;
+      if (S.mode === "play") sfx.beat(S.beatN % 4 === 0, S.beatN % 2 === 0);
+    }
+  }
+  S.pulse = Math.max(0, S.pulse - dt * 3.2);
+  S.flash = Math.max(0, S.flash - dt * 2.2);
+  S.ring = Math.max(0, S.ring - dt * 1.6);
+  S.shake = Math.max(0, S.shake - dt * 2.5);
+  // stage colour cross-fade
+  if (S.colT < 1) { S.colT = Math.min(1, S.colT + dt * 2.2); }
+  S.col = mix(S.colFrom, STAGES[S.stage % 5].col, S.colT);
+
+  // marker trail
+  if (S.mode === "play") {
+    S.trail.unshift(S.theta);
+    if (S.trail.length > 7) S.trail.pop();
+  }
+}
+
+/* ---------- rendering ---------- */
+const BG0 = [18, 14, 11], BG1 = [24, 19, 15], BG2 = [21, 16, 13];
+const LIGHT = -Math.PI * 0.75; // light from the upper-left, fixed in screen space
+
+function render() {
+  computeVerts();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = rgb(BG0); ctx.fillRect(0, 0, W, H);
+
+  const col = S.col;
+  const tint = (c, k) => mix(c, col, k);
+  let sx = 0, sy = 0;
+  if (S.shake > 0) { sx = (Math.random() - 0.5) * 14 * S.shake; sy = (Math.random() - 0.5) * 14 * S.shake; }
+
+  ctx.save();
+  ctx.translate(cx + sx, cy + sy);
+  // gentle beat "breath" and a slow zoom-in on death
+  const z = scale * (1 + S.pulse * 0.012 + (S.mode === "dying" ? S.deathT * 0.06 : 0));
+  ctx.scale(z, z);
+  ctx.rotate(S.view);
+
+  const R = spawnD * 1.6;
+  const m = VCOUNT;
+  // background sectors in two close tones (third for odd seam)
+  for (let k = 0; k < m; k++) {
+    const odd = m % 2 === 1 && k === m - 1;
+    ctx.fillStyle = rgb(tint(odd ? BG2 : (k % 2 ? BG1 : BG0), 0.04));
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.lineTo(VX[k] * R, VY[k] * R); ctx.lineTo(VX[k + 1] * R, VY[k + 1] * R);
+    ctx.closePath(); ctx.fill();
+  }
+  // focus-scale rings: faint polygon guides
+  ctx.lineWidth = 1 / z;
+  ctx.strokeStyle = rgb(col, 0.06);
+  for (let r = 160; r < spawnD; r += 110) {
+    ctx.beginPath();
+    for (let k = 0; k <= m; k++) { const x = VX[k] * r, y = VY[k] * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+  // spokes
+  ctx.strokeStyle = rgb(col, 0.05);
+  ctx.beginPath();
+  for (let k = 0; k < m; k++) { ctx.moveTo(VX[k] * CORE_R, VY[k] * CORE_R); ctx.lineTo(VX[k] * R, VY[k] * R); }
+  ctx.stroke();
+
+  // stage-change iris ring sweeping outward
+  if (S.ring > 0) {
+    const rr = CORE_R + (1 - S.ring) * spawnD * 0.9;
+    ctx.strokeStyle = rgb(col, S.ring * 0.5); ctx.lineWidth = 6 * S.ring / 1;
+    ctx.beginPath();
+    for (let k = 0; k <= m; k++) { const x = VX[k] * rr, y = VY[k] * rr; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+
+  // walls: matte iris blades, shaded by a fixed screen-space light
+  const dark = mix(col, BG0, 0.55), hi = mix(col, [255, 250, 240], 0.35);
+  const deadFlash = S.mode === "dying" ? Math.max(0, 1 - S.deathT * 2) : 0;
+  for (const w of S.walls) {
+    if (w.d > spawnD + 20) continue;
+    const k = w.slot;
+    if (k >= m) continue;
+    const d0 = Math.max(w.d, CORE_R), d1 = w.d + w.th;
+    if (d1 <= d0) continue;
+    const midA = Math.atan2(VY[k] + VY[k + 1], VX[k] + VX[k + 1]) + S.view;
+    const shade = 0.8 + 0.2 * Math.cos(midA - LIGHT);
+    let c = [col[0] * shade, col[1] * shade, col[2] * shade];
+    if (deadFlash) c = mix(c, [255, 245, 230], deadFlash * 0.6);
+    const ax = VX[k], ay = VY[k], bx = VX[k + 1], by = VY[k + 1];
+    ctx.fillStyle = rgb(c);
+    ctx.beginPath();
+    ctx.moveTo(ax * d0, ay * d0); ctx.lineTo(bx * d0, by * d0);
+    ctx.lineTo(bx * d1, by * d1); ctx.lineTo(ax * d1, ay * d1);
+    ctx.closePath(); ctx.fill();
+    // inner face: darker blade edge
+    const ef = Math.min(5, (d1 - d0) * 0.35);
+    if (w.d >= CORE_R && ef > 0.5) {
+      ctx.fillStyle = rgb(dark);
+      ctx.beginPath();
+      ctx.moveTo(ax * d0, ay * d0); ctx.lineTo(bx * d0, by * d0);
+      ctx.lineTo(bx * (d0 + ef), by * (d0 + ef)); ctx.lineTo(ax * (d0 + ef), ay * (d0 + ef));
+      ctx.closePath(); ctx.fill();
+    }
+    // outer highlight
+    ctx.strokeStyle = rgb(hi, 0.55); ctx.lineWidth = 1.6 / z;
+    ctx.beginPath(); ctx.moveTo(ax * d1, ay * d1); ctx.lineTo(bx * d1, by * d1); ctx.stroke();
+    // iris blades get a pivot notch near the leading vertex
+    if (w.iris && d1 - d0 > 10) {
+      const pr = (d0 + d1) / 2, px = lerp(ax, bx, 0.18) * pr, py = lerp(ay, by, 0.18) * pr;
+      ctx.fillStyle = rgb(dark);
+      ctx.beginPath(); ctx.arc(px, py, Math.min(3.2, (d1 - d0) * 0.18), 0, TAU); ctx.fill();
+    }
+  }
+
+  // core: dark polygon plate + thin bright ring that pulses on the beat
+  ctx.fillStyle = rgb(tint([12, 9, 7], 0.05));
+  ctx.beginPath();
+  for (let k = 0; k <= m; k++) { const x = VX[k] * CORE_R, y = VY[k] * CORE_R; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.fill();
+  ctx.strokeStyle = rgb(col, 0.35); ctx.lineWidth = 2 / z; ctx.stroke();
+
+  const ringR = CORE_R * 0.56 + S.pulse * 3.5;
+  ctx.strokeStyle = rgb(mix(col, [255, 250, 240], 0.25 + S.pulse * 0.3));
+  ctx.lineWidth = (1.6 + S.pulse * 1.2) / z * Math.max(1, z * 0.9);
+  ctx.beginPath(); ctx.arc(0, 0, ringR, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = rgb(col, 0.25 * (1 - S.pulse * 0.5));
+  ctx.lineWidth = 1 / z;
+  ctx.beginPath(); ctx.arc(0, 0, ringR * 0.55, 0, TAU); ctx.stroke();
+  // 12 fine aperture ticks inside the ring
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const a = i * TAU / 12;
+    ctx.moveTo(Math.cos(a) * ringR * 0.7, Math.sin(a) * ringR * 0.7);
+    ctx.lineTo(Math.cos(a) * ringR * 0.84, Math.sin(a) * ringR * 0.84);
+  }
+  ctx.stroke();
+
+  // marker orbit track
+  if (S.mode !== "start") {
+    ctx.strokeStyle = rgb([236, 227, 207], 0.07); ctx.lineWidth = 1 / z;
+    ctx.beginPath();
+    for (let k = 0; k <= m; k++) { const x = VX[k] * TRACK_R, y = VY[k] * TRACK_R; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+
+  // marker
+  if (S.mode === "play" || S.mode === "dying" || S.mode === "paused") {
+    for (let i = S.trail.length - 1; i >= 1; i--) {
+      const p = polyPoint(S.trail[i], TRACK_R);
+      ctx.fillStyle = rgb(col, 0.22 * (1 - i / S.trail.length));
+      ctx.beginPath(); ctx.arc(p[0], p[1], MARK_R * (1 - i * 0.08), 0, TAU); ctx.fill();
+    }
+    const p = polyPoint(S.theta, TRACK_R);
+    const dying = S.mode === "dying";
+    const ang = Math.atan2(p[1], p[0]);
+    const stretch = 1 + Math.min(0.45, Math.abs(S.vel) * 0.05);
+    ctx.save();
+    ctx.translate(p[0], p[1]); ctx.rotate(ang);
+    // shadow toward the core
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath(); ctx.ellipse(-2, 1.5, MARK_R / Math.sqrt(stretch), MARK_R * stretch, 0, 0, TAU); ctx.fill();
+    const r = dying ? MARK_R * (1 + S.deathT * 2.5) : MARK_R;
+    ctx.fillStyle = dying ? rgb([255, 250, 240], Math.max(0, 1 - S.deathT * 1.4)) : "#f6eedd";
+    ctx.beginPath(); ctx.ellipse(0, 0, r / Math.sqrt(stretch), r * stretch, 0, 0, TAU); ctx.fill();
+    // inward-pointing tick, like a dial index
+    if (!dying) {
+      ctx.fillStyle = rgb(col);
+      ctx.beginPath(); ctx.moveTo(-MARK_R - 7, 0); ctx.lineTo(-MARK_R - 1, -3); ctx.lineTo(-MARK_R - 1, 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rgb(BG0);
+      ctx.beginPath(); ctx.arc(0.8, -0.8, 2, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // vignette, grain
+  ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+  if (!grainPat) grainPat = ctx.createPattern(grain, "repeat");
+  ctx.save();
+  ctx.globalAlpha = 0.045;
+  ctx.globalCompositeOperation = "overlay";
+  const gx = reduced() ? 0 : ri(128), gy = reduced() ? 0 : ri(128);
+  ctx.translate(-gx, -gy);
+  ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W + 128, H + 128);
+  ctx.restore();
+
+  // stage-change / death flash
+  if (S.flash > 0) {
+    ctx.fillStyle = S.mode === "dying" ? rgb([255, 244, 228], S.flash * 0.35) : rgb(col, S.flash * 0.28);
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // viewfinder corner brackets
+  const inset = W < 560 ? 8 : 12, L = W < 560 ? 18 : 26;
+  ctx.strokeStyle = rgb(col, 0.5); ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(inset, inset + L); ctx.lineTo(inset, inset); ctx.lineTo(inset + L, inset);
+  ctx.moveTo(W - inset - L, inset); ctx.lineTo(W - inset, inset); ctx.lineTo(W - inset, inset + L);
+  ctx.moveTo(inset, H - inset - L); ctx.lineTo(inset, H - inset); ctx.lineTo(inset + L, H - inset);
+  ctx.moveTo(W - inset - L, H - inset); ctx.lineTo(W - inset, H - inset); ctx.lineTo(W - inset, H - inset - L);
+  ctx.stroke();
+}
+
+/* ---------- loop ---------- */
+let last = performance.now(), shownT = -1;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  dt = clamp(dt, 0, 0.05);
+  if (S.mode !== "paused") {
+    // fixed-size substeps keep thin walls from tunnelling past the marker
+    let rem = dt;
+    while (rem > 1e-6) { const h = Math.min(rem, 1 / 120); update(h); rem -= h; }
+  }
+  render();
+  if (S.mode === "play") {
+    const t10 = Math.floor(S.t * 10);
+    if (t10 !== shownT) { shownT = t10; tv.innerHTML = (t10 / 10).toFixed(1) + "<small>s</small>"; }
+  }
+  requestAnimationFrame(frame);
+}
+
+resize();
+resetRun();
+S.mode = "start";
+bestv.textContent = "BEST " + best.toFixed(1);
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+
+// test hook (read-only snapshot)
+if (/debug/.test(location.search)) window.__S = S;
+window.__shutter = () => ({ mode: S.mode, t: S.t, n: S.n, stage: S.stage, walls: S.walls.length, theta: S.theta, slot: slotOf(S.theta) });
+})();
+</script>
+</body>
+</html>

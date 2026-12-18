@@ -1,56 +1,50 @@
 [
     {
-        "id": "2048",
-        "title": "2048",
-        "description": "Combine numbers and reach 2048.",
+        "id": "sum-slide",
+        "title": "Sum Slide",
+        "description": "Slide painted wooden blocks around the tray. Matching numbers merge into their sum. How high can you build?",
         "category": "Puzzle",
-        "icon": "🔢",
-        "iframe": "2048.html",
-        "art": "tiles"
+        "iframe": "sum-slide.html",
+        "art": "blocks"
     },
     {
-        "id": "Super Hexagon",
-        "title": "Super Hexagon",
-        "description": "A dodging game where you have to fit your arrow through the other hexagons closing in on you.",
-        "category": "Dodging",
-        "icon": "⬣",
-        "iframe": "Super-Hexagon.html",
-        "art": "hexagon"
+        "id": "shutter",
+        "title": "Shutter",
+        "description": "Orbit the core and slip through the gaps as the iris blades close in. Survive as long as you can.",
+        "category": "Reflex",
+        "iframe": "shutter.html",
+        "art": "shutter"
     },
     {
-        "id": "Minecraft Clone",
-        "title": "Minecraft Clone",
-        "description": "A Minecraft clone.",
+        "id": "pocket-isle",
+        "title": "Pocket Isle",
+        "description": "Build anything on a tiny floating island with toy blocks. Orbit around it or walk it in first person.",
         "category": "Building",
-        "icon": "⛏️",
-        "iframe": "mncrftcln.html",
-        "art": "voxel-day"
+        "iframe": "pocket-isle.html",
+        "art": "isle"
     },
     {
         "id": "Snake Game",
         "title": "Snake Game",
-        "description": "The classic snake game.",
-        "category": "Growing",
-        "icon": "🐍",
+        "description": "Guide the snake through a night garden, eat the glowing berries and don't bite your own tail.",
+        "category": "Classic",
         "iframe": "snake.html",
         "art": "snake"
     },
     {
-        "id": "Flappy Bird",
-        "title": "Flappy Bird",
-        "description": "Classic Flappy Bird.",
-        "category": "Flying",
-        "icon": "🐦",
-        "iframe": "Flappy-Bird.html",
-        "art": "pipes"
+        "id": "paper-glider",
+        "title": "Paper Glider",
+        "description": "Tap to lift a paper plane over the rooftops at dusk, between chimney stacks and hanging signs.",
+        "category": "One button",
+        "iframe": "paper-glider.html",
+        "art": "glider"
     },
 
     {
         "id": "Neon Rush",
         "title": "Neon Rush",
-        "description": "A game loosely based off of Slope.",
+        "description": "Roll down a glowing track at ever-higher speed. Steer, jump the gaps and don't fall off.",
         "category": "Endless Runner",
-        "icon": "🔵",
         "iframe": "neon-rush.html",
         "art": "slope"
     },
@@ -60,7 +54,6 @@
         "title": "Eaglercraft 1.12.2",
         "description": "Minecraft 1.12.2, but in a web browser",
         "category": "Sandbox",
-        "icon": "⛏️",
         "iframe": "https://stellargdev.github.io/eaglerunblocked/",
         "art": "voxel-night"
     },
@@ -70,7 +63,6 @@
         "title": "Hue & Seek",
         "description": "3D online hide-and-seek. Paint yourself to blend into the room, or hunt the hiders. Share a room code to play with friends.",
         "category": "Multiplayer",
-        "icon": "🎨",
         "iframe": "hue-and-seek.html",
         "art": "paint",
         "featured": true
