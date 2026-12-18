@@ -93,23 +93,6 @@ const GameCovers = (() => {
 
 
     // Hexagon outline with one side left open.
-    function openHexagon(cx, cy, r, gap, rotation) {
-        const vertex = k => {
-            const angle = ((60 * k + rotation) * Math.PI) / 180;
-            return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
-        };
-
-        let d = "";
-
-        for (let i = 1; i <= 6; i++) {
-            const [x, y] = vertex(gap + i);
-            d += `${i === 1 ? "M" : "L"}${n1(x)},${n1(y)}`;
-        }
-
-        return d;
-    }
-
-
     // Blocky skyline from left to right, used for the night cover.
     function blockSkyline(rand, base, low, high, step) {
         let d = `M0,${H}L0,${base}`;
@@ -133,179 +116,172 @@ const GameCovers = (() => {
 
     const presets = {
 
-        tiles: {
-            bg: "#efe1c6",
-            ink: "#3a2618",
-            spine: "#c8552f",
-            spineInk: "#fff4e3",
-            title: { size: 4.6, weight: 900, stretch: 100, tracking: "-0.02em" },
+        blocks: {
+            bg: "#1f4a3a",
+            ink: "#f6ead2",
+            spine: "#c9873e",
+            spineInk: "#2a1a0c",
+            title: { size: 3.0, weight: 900, stretch: 78, tracking: "-0.01em" },
 
-            draw() {
-                const fills = {
-                    2: "#f8efdc", 4: "#f4e0bb", 8: "#f0a868", 16: "#ea8a4c",
-                    32: "#e2683c", 128: "#e7c55c", 512: "#d9a33a", 1024: "#c8552f", 2048: "#3a2618"
+            // Painted wooden number blocks in a slotted tray, on green felt.
+            draw(id) {
+                const paint = {
+                    2: "#f3e3c3", 4: "#f0c987", 8: "#e9965a", 16: "#d9623d",
+                    32: "#b8433d", 64: "#8e4a7a", 128: "#4f6fa8", 256: "#2f8a8a"
                 };
                 const board = [
-                    [2, 0, 4, 0],
-                    [0, 8, 16, 0],
-                    [32, 0, 128, 2],
-                    [512, 1024, 0, 2048]
+                    [0, 2, 0, 4],
+                    [8, 0, 16, 0],
+                    [2, 32, 0, 64],
+                    [128, 0, 256, 8]
                 ];
-                const cell = (col, row) => [24 + col * 33, 88 + row * 33];
-                const digitSize = { 1: 15, 2: 13, 3: 11, 4: 8.6 };
+                const digit = { 1: 12, 2: 10.5, 3: 8.4 };
 
                 let svg =
-                    `<rect width="${W}" height="${H}" fill="#efe1c6"/>` +
-                    `<rect x="20" y="89" width="136" height="136" rx="8" fill="#3a2618" opacity=".16"/>` +
-                    `<rect x="20" y="84" width="136" height="136" rx="8" fill="#b89f82"/>`;
+                    `<defs><pattern id="${id("felt")}" width="4" height="4" patternUnits="userSpaceOnUse">` +
+                    `<rect width="4" height="4" fill="#1f4a3a"/><rect width="1" height="1" fill="#24543f"/></pattern></defs>` +
+                    `<rect width="${W}" height="${H}" fill="url(#${id("felt")})"/>` +
+                    // tray: shadow, wood frame, lit top edge
+                    `<rect x="31" y="114" width="118" height="118" rx="6" fill="#0d2219" opacity=".55"/>` +
+                    `<rect x="29" y="108" width="118" height="118" rx="6" fill="#9a6230"/>` +
+                    `<rect x="29" y="108" width="118" height="3.5" rx="1.75" fill="#d9a066"/>`;
 
-                board.forEach((rowValues, row) => {
-                    rowValues.forEach((value, col) => {
-                        const [x, y] = cell(col, row);
+                board.forEach((row, r) => row.forEach((value, c) => {
+                    const x = 35 + c * 28;
+                    const y = 115 + r * 28;
 
-                        if (!value) {
-                            svg += `<rect x="${x}" y="${y}" width="29" height="29" rx="4" fill="#cdb79a"/>`;
-                            return;
-                        }
+                    // recessed slot
+                    svg += `<rect x="${x}" y="${y}" width="24" height="24" rx="3" fill="#6e4220"/>` +
+                        `<rect x="${x}" y="${y}" width="24" height="2.5" fill="#55321a"/>`;
 
-                        // The 8 is mid-slide: leave a fading trail behind it.
-                        if (value === 8) {
-                            svg +=
-                                `<rect x="${x - 22}" y="${y}" width="29" height="29" rx="4" fill="${fills[8]}" opacity=".18"/>` +
-                                `<rect x="${x - 11}" y="${y}" width="29" height="29" rx="4" fill="${fills[8]}" opacity=".38"/>`;
-                        }
+                    if (!value) return;
 
-                        const dark = value <= 4;
-                        svg +=
-                            `<rect x="${x}" y="${y}" width="29" height="29" rx="4" fill="${fills[value]}"/>` +
-                            `<text x="${x + 14.5}" y="${y + 15}" text-anchor="middle" dominant-baseline="central" ` +
-                            `font-family="'Archivo Variable', Arial, sans-serif" font-weight="800" ` +
-                            `font-size="${digitSize[String(value).length]}" fill="${dark ? "#5b4330" : "#fff6e8"}">${value}</text>`;
-                    });
-                });
+                    const dark = value <= 4;
+                    svg +=
+                        // darker side edge, then the bevelled top face
+                        `<rect x="${x}" y="${y - 1.5}" width="24" height="24" rx="3" fill="${paint[value]}"/>` +
+                        `<rect x="${x}" y="${y - 1.5}" width="24" height="24" rx="3" fill="#000" opacity=".28"/>` +
+                        `<rect x="${x}" y="${y - 4}" width="24" height="22" rx="3" fill="${paint[value]}"/>` +
+                        `<rect x="${x + 2}" y="${y - 3}" width="20" height="1.6" rx=".8" fill="#fff" opacity=".35"/>` +
+                        `<text x="${x + 12}" y="${y + 7}" text-anchor="middle" dominant-baseline="central" ` +
+                        `font-family="'Archivo Variable', Arial, sans-serif" font-weight="850" ` +
+                        `font-size="${digit[String(value).length]}" fill="${dark ? "#4a3220" : "#fff6e8"}">${value}</text>`;
+                }));
 
                 return svg;
             }
         },
 
 
-        hexagon: {
-            bg: "#111114",
-            ink: "#f5f5f0",
-            spine: "#ffd21f",
-            spineInk: "#111114",
-            title: { size: 2.5, weight: 850, stretch: 112, align: "center", upper: true, tracking: "0.02em" },
+        shutter: {
+            bg: "#15120f",
+            ink: "#f2e9dc",
+            spine: "#f0a020",
+            spineInk: "#15120f",
+            title: { size: 3.1, weight: 900, stretch: 70, upper: true, tracking: "0.01em" },
 
-            draw() {
+            // A camera iris half closed, with the orbiting marker inside its opening.
+            draw(id) {
                 const cx = 88;
                 const cy = 160;
+                const blades = 7;
+                const inner = 27;
+                const outer = 64;
+                const turn = -0.4;
+                const vertex = i => {
+                    const a = (i / blades) * Math.PI * 2 + turn;
+                    return [cx + Math.cos(a) * inner, cy + Math.sin(a) * inner];
+                };
 
-                let svg = `<rect width="${W}" height="${H}" fill="#111114"/>`;
+                let svg =
+                    `<rect width="${W}" height="${H}" fill="#15120f"/>` +
+                    `<circle cx="${cx}" cy="${cy}" r="${outer + 9}" fill="#221d18"/>` +
+                    `<circle cx="${cx}" cy="${cy}" r="${outer}" fill="#f0a020"/>`;
 
-                for (let k = 0; k < 6; k++) {
-                    const a0 = ((k * 60 + 15) * Math.PI) / 180;
-                    const a1 = (((k + 1) * 60 + 15) * Math.PI) / 180;
-                    svg += `<polygon points="${points([
-                        [cx, cy],
-                        [cx + 400 * Math.cos(a0), cy + 400 * Math.sin(a0)],
-                        [cx + 400 * Math.cos(a1), cy + 400 * Math.sin(a1)]
-                    ])}" fill="${k % 2 ? "#1d1d24" : "#141418"}"/>`;
+                // Each blade edge runs on from one corner of the opening to the rim.
+                for (let i = 0; i < blades; i++) {
+                    const [x0, y0] = vertex(i - 1);
+                    const [x1, y1] = vertex(i);
+                    const dx = x1 - x0;
+                    const dy = y1 - y0;
+                    const len = Math.hypot(dx, dy);
+                    // distance along the edge direction to reach the rim
+                    const ux = dx / len;
+                    const uy = dy / len;
+                    const px = x1 - cx;
+                    const py = y1 - cy;
+                    const dot = px * ux + py * uy;
+                    const t = -dot + Math.sqrt(dot * dot - (px * px + py * py - outer * outer));
+                    const [x2, y2] = [x1 + ux * t, y1 + uy * t];
+                    const [nx, ny] = vertex(i + 1);
+
+                    svg += `<polygon points="${points([[x1, y1], [x2, y2], [nx + (x2 - x1) * 0.02, ny + (y2 - y1) * 0.02]])}" ` +
+                        `fill="${i % 2 ? "#d8880f" : "#f0a020"}"/>` +
+                        `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="#7a4a08" stroke-width="1.4"/>`;
                 }
 
-                const rings = [
-                    [28, 5, 0, "#f5f5f0"],
-                    [48, 6, 2, "#f5f5f0"],
-                    [70, 7, 4, "#ffd21f"],
-                    [96, 9, 1, "#f5f5f0"]
-                ];
+                const opening = [];
+                for (let i = 0; i < blades; i++) opening.push(vertex(i));
 
-                rings.forEach(([r, width, gap, color]) => {
-                    svg += `<path d="${openHexagon(cx, cy, r, gap, 15)}" fill="none" stroke="${color}" ` +
-                        `stroke-width="${width}" stroke-linejoin="miter"/>`;
-                });
-
-                const core = [];
-                for (let k = 0; k < 6; k++) {
-                    const a = ((60 * k + 15) * Math.PI) / 180;
-                    core.push([cx + 12 * Math.cos(a), cy + 12 * Math.sin(a)]);
-                }
-                svg += `<polygon points="${points(core)}" fill="#f5f5f0"/>`;
-
-                // The player's little arrow, orbiting the centre.
-                const pa = (-70 * Math.PI) / 180;
-                const tip = [cx + 22 * Math.cos(pa), cy + 22 * Math.sin(pa)];
-                const side = 4.6;
-                const back = [cx + 16 * Math.cos(pa), cy + 16 * Math.sin(pa)];
-                const perp = [-Math.sin(pa) * side, Math.cos(pa) * side];
-                svg += `<polygon points="${points([
-                    tip,
-                    [back[0] + perp[0], back[1] + perp[1]],
-                    [back[0] - perp[0], back[1] - perp[1]]
-                ])}" fill="#ffd21f"/>`;
+                svg +=
+                    `<polygon points="${points(opening)}" fill="#15120f"/>` +
+                    `<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#f2e9dc" stroke-width="2"/>` +
+                    `<circle cx="${cx + 15}" cy="${cy - 6}" r="3.4" fill="#f2e9dc"/>` +
+                    `<circle cx="${cx}" cy="${cy}" r="${outer}" fill="none" stroke="#ffd27a" stroke-width="1.2" opacity=".6"/>`;
 
                 return svg;
             }
         },
 
 
-        "voxel-day": {
-            bg: "#9fd1ef",
-            ink: "#16240f",
-            spine: "#4f8a2f",
-            spineInk: "#f4f9e8",
-            title: { size: 2.6, weight: 900, stretch: 75 },
+        isle: {
+            bg: "#bfe3ec",
+            ink: "#24414b",
+            spine: "#e2734f",
+            spineInk: "#fff6ea",
+            title: { size: 3.0, weight: 900, stretch: 80, tracking: "-0.01em" },
 
+            // A little floating island of toy blocks, with a round tree and a lantern.
             draw(id) {
-                const grass = { top: "#7cc152", left: "#8b5a2b", right: "#6f4622", fringe: "#62a23d", fringeDark: "#4f8a30" };
-                const dirt = { top: "#9a6a39", left: "#8b5a2b", right: "#6f4622" };
-                const trunk = { top: "#8a6a43", left: "#6b4a2b", right: "#563a21" };
-                const leaves = { top: "#58a640", left: "#3f822e", right: "#316c23" };
-
-                const heights = [
-                    [3, 2, 2, 1],
-                    [2, 2, 1, 1],
-                    [2, 1, 1, 1],
-                    [1, 1, 1, 0]
-                ];
+                const top = { top: "#9fd38a", left: "#7fb56e", right: "#6a9c5c" };
+                const sand = { top: "#f2d9a4", left: "#ddbd84", right: "#c9a670" };
+                const soil = { top: "#c98f64", left: "#b67a52", right: "#9d6644" };
+                const stone = { top: "#a7a3b5", left: "#8d899d", right: "#787488" };
+                const clay = { top: "#f08d6c", left: "#e2734f", right: "#c95f3e" };
+                const trunk = { top: "#a8774f", left: "#8f613d", right: "#7a5132" };
+                const leaf = { top: "#7cc6a0", left: "#5fae87", right: "#4c9572" };
+                const lamp = { top: "#fff2b0", left: "#ffd86a", right: "#f2c24a" };
 
                 const cubes = [];
+                const add = (x, y, z, colors) => cubes.push({ x, y, z, colors });
 
-                heights.forEach((row, x) => {
-                    row.forEach((h, y) => {
-                        for (let z = 0; z < h; z++) {
-                            cubes.push({ x, y, z, colors: z === h - 1 ? grass : dirt });
-                        }
-                    });
-                });
-
-                // A small tree on top of the (1,1) column.
-                cubes.push({ x: 1, y: 1, z: 2, colors: trunk });
-                cubes.push({ x: 1, y: 1, z: 3, colors: trunk });
-
-                for (let lx = 0; lx <= 2; lx++) {
-                    for (let ly = 0; ly <= 2; ly++) {
-                        if (lx === 1 && ly === 1) continue;
-                        cubes.push({ x: lx, y: ly, z: 4, colors: leaves });
-                    }
+                // underside tapers down: stone at the bottom, soil, then the top layer
+                for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
+                    add(x, y, 2, (x === 3 || y === 3) ? sand : top);
+                    add(x, y, 1, soil);
+                    if (x > 0 && y > 0 && x < 3 && y < 3) add(x, y, 0, stone);
                 }
-                cubes.push({ x: 1, y: 1, z: 4, colors: leaves });
-                cubes.push({ x: 1, y: 1, z: 5, colors: leaves });
+
+                add(0, 0, 3, trunk); add(0, 0, 4, trunk);
+                add(0, 0, 5, leaf); add(1, 0, 5, leaf); add(0, 1, 5, leaf); add(0, 0, 6, leaf);
+                add(2, 1, 3, clay); add(2, 1, 4, clay); add(1, 2, 3, clay);
+                add(3, 2, 3, lamp);
 
                 cubes.sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.z - b.z);
 
                 let svg =
                     `<defs><linearGradient id="${id("sky")}" x1="0" y1="0" x2="0" y2="1">` +
-                    `<stop offset="0" stop-color="#7fc3ea"/><stop offset="1" stop-color="#d4ecf6"/>` +
+                    `<stop offset="0" stop-color="#9fd3e4"/><stop offset="1" stop-color="#f6e7cf"/>` +
                     `</linearGradient></defs>` +
                     `<rect width="${W}" height="${H}" fill="url(#${id("sky")})"/>` +
-                    `<rect x="136" y="86" width="22" height="22" fill="#fff3c4"/>` +
-                    `<g fill="#fff" opacity=".85">` +
-                    `<rect x="12" y="104" width="38" height="9"/><rect x="22" y="96" width="18" height="8"/>` +
-                    `<rect x="118" y="128" width="44" height="9"/><rect x="130" y="120" width="20" height="8"/>` +
-                    `</g>`;
+                    `<g fill="#fff" opacity=".8">` +
+                    `<ellipse cx="34" cy="112" rx="22" ry="7"/><ellipse cx="44" cy="106" rx="12" ry="7"/>` +
+                    `<ellipse cx="146" cy="214" rx="26" ry="7"/><ellipse cx="136" cy="208" rx="13" ry="7"/>` +
+                    `</g>` +
+                    `<circle cx="140" cy="100" r="9" fill="#fff6d8"/>`;
 
                 cubes.forEach(c => {
-                    svg += isoCube([88, 157], 16, c.x, c.y, c.z, c.colors);
+                    svg += isoCube([88, 150], 15, c.x, c.y, c.z, c.colors);
                 });
 
                 return svg;
@@ -381,41 +357,50 @@ const GameCovers = (() => {
         },
 
 
-        pipes: {
-            bg: "#ffb26b",
-            ink: "#20264a",
-            spine: "#2f8a47",
-            spineInk: "#fff1d6",
-            title: { size: 2.8, weight: 900, stretch: 80 },
+        glider: {
+            bg: "#24305e",
+            ink: "#fff3e0",
+            spine: "#e8733a",
+            spineInk: "#1b1830",
+            title: { size: 2.9, weight: 900, stretch: 76 },
 
+            // A paper plane over rooftops at dusk, between a chimney stack and a hanging sign.
             draw(id) {
-                const pipe = (x, top, w) =>
-                    `<rect x="${x}" y="${top}" width="${w}" height="${222 - top}" fill="#2f8a47"/>` +
-                    `<rect x="${x + 4}" y="${top}" width="5" height="${222 - top}" fill="#55b86a"/>` +
-                    `<rect x="${x + w - 7}" y="${top}" width="7" height="${222 - top}" fill="#226a37"/>` +
-                    `<rect x="${x - 4}" y="${top - 12}" width="${w + 8}" height="13" fill="#2f8a47" stroke="#20264a" stroke-width="2"/>` +
-                    `<rect x="${x}" y="${top - 10}" width="5" height="9" fill="#55b86a"/>`;
+                const windows = (x, y, cols, rows, lit) => {
+                    let w = "";
+                    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+                        w += `<rect x="${x + c * 7}" y="${y + r * 9}" width="3" height="4" fill="${(c + r * 2) % lit ? "#3a3560" : "#ffcf7a"}"/>`;
+                    }
+                    return w;
+                };
 
                 return `<defs><linearGradient id="${id("dusk")}" x1="0" y1="0" x2="0" y2="1">` +
-                    `<stop offset="0" stop-color="#ffdb94"/><stop offset="1" stop-color="#ff8a5c"/>` +
+                    `<stop offset="0" stop-color="#24305e"/><stop offset="1" stop-color="#f08a4b"/>` +
                     `</linearGradient></defs>` +
                     `<rect width="${W}" height="${H}" fill="url(#${id("dusk")})"/>` +
-                    `<circle cx="128" cy="150" r="40" fill="#fff0c2" opacity=".55"/>` +
-                    `<path d="M0,206 q30,-26 60,-6 q34,-30 70,-4 q24,-14 46,0 V222 H0Z" fill="#f27a55" opacity=".55"/>` +
-                    pipe(16, 168, 28) +
-                    pipe(130, 186, 28) +
-                    `<rect y="218" width="${W}" height="6" fill="#8fcf52"/>` +
-                    `<rect y="224" width="${W}" height="16" fill="#6e4a2c"/>` +
-                    `<path d="M6,172 Q36,118 64,128" fill="none" stroke="#fff7e6" stroke-width="3" ` +
-                    `stroke-dasharray="0.1 7" stroke-linecap="round"/>` +
-                    `<g stroke="#20264a" stroke-width="2.5" stroke-linejoin="round">` +
-                    `<ellipse cx="90" cy="128" rx="22" ry="18" fill="#ffd23f"/>` +
-                    `<ellipse cx="94" cy="137" rx="12" ry="7" fill="#fff0a6" stroke="none"/>` +
-                    `<ellipse cx="78" cy="131" rx="10" ry="6.5" fill="#f4b41a" transform="rotate(-20 78 131)"/>` +
-                    `<circle cx="100" cy="119" r="6.5" fill="#fff"/>` +
-                    `<polygon points="108,126 123,130 108,135" fill="#ff7a1a"/>` +
+                    // far skyline, paler
+                    `<path d="M0,198 V170 H14 V158 H30 V176 H46 V150 H58 V166 H78 V160 H96 V178 H112 V154 H126 V170 H146 V162 H162 V174 H176 V240 H0Z" fill="#c86a54" opacity=".55"/>` +
+                    // near rooftops
+                    `<path d="M0,240 V206 H40 V196 H74 V212 H118 V200 H176 V240Z" fill="#2a2342"/>` +
+                    windows(6, 214, 4, 2, 3) + windows(124, 208, 7, 3, 4) +
+                    // chimney stack from below
+                    `<rect x="84" y="150" width="22" height="64" fill="#7a3b33"/>` +
+                    `<rect x="84" y="150" width="6" height="64" fill="#9b4c40"/>` +
+                    `<rect x="80" y="144" width="30" height="8" fill="#5c2c27"/>` +
+                    `<g stroke="#5c2c27" stroke-width="1">` +
+                    `<line x1="84" y1="162" x2="106" y2="162"/><line x1="84" y1="176" x2="106" y2="176"/><line x1="84" y1="190" x2="106" y2="190"/></g>` +
+                    // hanging sign from above
+                    `<line x1="140" y1="0" x2="140" y2="96" stroke="#1b1830" stroke-width="1.5"/>` +
+                    `<line x1="158" y1="0" x2="158" y2="96" stroke="#1b1830" stroke-width="1.5"/>` +
+                    `<rect x="132" y="96" width="34" height="22" fill="#1b1830"/>` +
+                    `<rect x="135" y="99" width="28" height="16" fill="none" stroke="#ffcf7a" stroke-width="1.5"/>` +
+                    // the plane: lit top fold, shaded underside
+                    `<g transform="rotate(-12 50 132)">` +
+                    `<polygon points="22,128 78,132 40,140" fill="#d9d2c4"/>` +
+                    `<polygon points="22,128 78,132 36,120" fill="#fffaf0"/>` +
+                    `<polygon points="40,140 78,132 46,134" fill="#b3aa99"/>` +
                     `</g>` +
-                    `<circle cx="102" cy="119" r="2.6" fill="#20264a"/>`;
+                    `<path d="M10,150 q14,-6 22,-14" fill="none" stroke="#fff3e0" stroke-width="1.4" stroke-dasharray="2 4" opacity=".7"/>`;
             }
         },
 
