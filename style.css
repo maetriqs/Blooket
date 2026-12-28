@@ -322,6 +322,61 @@ button {
 }
 
 
+/* Played lately: the last few games opened in this browser. */
+
+.recent {
+    margin-top: 30px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    max-width: 30em;
+}
+
+.recent-label {
+    margin-bottom: 10px;
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.recent-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    list-style: none;
+}
+
+/* Each one wears its box's spine colour, like the player's toolbar. */
+.recent-game {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    font-stretch: 88%;
+    cursor: pointer;
+}
+
+.recent-game::before {
+    content: "";
+    flex-shrink: 0;
+    width: 6px;
+    height: 22px;
+    background: var(--swatch, var(--accent));
+}
+
+.recent-game:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+
 /* The turntable stage. Everything inside is sized in em of this font size. */
 
 .featured-stage {
@@ -629,6 +684,29 @@ button {
 .btn-ghost:hover {
     color: var(--ink);
     border-color: #5a4c3f;
+}
+
+.btn-ghost:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.btn-random {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 0 8px;
+    height: 40px;
+}
+
+.btn-random svg {
+    width: 17px;
+    height: 17px;
+    transition: transform 0.15s;
+}
+
+.btn-random:not(:disabled):hover svg {
+    transform: rotate(-12deg);
 }
 
 .no-results .plank {
@@ -995,14 +1073,97 @@ button {
 .footer {
     border-top: 1px solid var(--line);
     background: var(--bar);
+    color: var(--ink-2);
+    font-size: 14px;
 }
 
-.footer p {
+.footer-inner {
     width: min(1180px, 100% - 32px);
     margin: 0 auto;
-    padding: 18px 0;
+    padding: 40px 0 34px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 32px 48px;
+}
+
+.footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.28em;
+    margin-bottom: 14px;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 850;
+    font-stretch: 118%;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.footer-about p:last-child {
+    max-width: 24em;
+}
+
+.footer-head {
+    margin-bottom: 12px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    font-stretch: 84%;
+}
+
+.keys {
+    display: grid;
+    gap: 8px;
+}
+
+.keys div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.keys dt {
+    flex: 0 0 4em;
+}
+
+kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    color: var(--ink);
+    font: 600 12px var(--mono);
+}
+
+.credits {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+}
+
+.footer a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: #5a4c3f;
+    text-underline-offset: 3px;
+}
+
+.footer a:hover {
+    text-decoration-color: var(--accent);
+}
+
+.footer-base {
+    width: min(1180px, 100% - 32px);
+    margin: 0 auto;
+    padding: 16px 0 20px;
+    border-top: 1px solid var(--line);
     color: var(--ink-3);
-    font: 500 12px var(--mono);
+    font-size: 13px;
 }
 
 
@@ -1080,7 +1241,8 @@ button {
 }
 
 .tool-btn {
-    height: 36px;
+    height: 40px;
+    text-decoration: none;
     padding: 0 12px;
     display: inline-flex;
     align-items: center;
@@ -1163,6 +1325,21 @@ button {
     width: 40%;
     background: var(--accent);
     animation: loading-slide 1.1s ease-in-out infinite;
+}
+
+.frame-slow {
+    max-width: 30em;
+    padding: 0 20px;
+    text-align: center;
+    color: var(--ink-3);
+    font: 500 14px/1.5 var(--font);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.frame-slow a {
+    color: var(--ink);
+    text-underline-offset: 3px;
 }
 
 @keyframes loading-slide {
@@ -1363,6 +1540,14 @@ html:not(.gate-passed) body {
         height: 23em;
         font-size: clamp(12px, 2.6vw, 17px);
     }
+
+    .footer-inner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .footer-about {
+        grid-column: 1 / -1;
+    }
 }
 
 @media (max-width: 640px) {
@@ -1406,12 +1591,33 @@ html:not(.gate-passed) body {
         display: none;
     }
 
+    .game-toolbar {
+        gap: 10px;
+        padding: 0 6px 0 12px;
+    }
+
+    .tool-btn {
+        width: 40px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .footer-inner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .btn-random {
+        margin-left: 0;
+    }
+
     .gate-card {
         padding: 30px 22px 24px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .btn-random svg,
     .box-3d,
     .floor-shadow,
     .sheen,

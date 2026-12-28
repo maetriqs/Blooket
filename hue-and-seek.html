@@ -7,7 +7,16 @@
 <!-- By The_headphones -->
 <style>
 /* By The_headphones */
+@font-face {
+    font-family: "Archivo Variable";
+    src: url("fonts/archivo-wdth.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+}
+
 :root {
+    --font: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --paper: #f3ecdf;
     --paper-2: #e8dfcd;
     --paper-3: #d9cdb6;
@@ -29,7 +38,7 @@ html, body {
     overflow: hidden;
     background: #1c1814;
     color: var(--ink);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font: 15px/1.45 var(--font);
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -51,7 +60,7 @@ button { font: inherit; color: inherit; }
 .hidden { display: none !important; }
 
 kbd {
-    font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+    font: 600 12px ui-monospace, Menlo, Consolas, monospace;
     padding: 1px 5px;
     border: 1px solid currentColor;
     border-radius: 3px;
@@ -119,7 +128,7 @@ kbd {
 
 .label {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -207,7 +216,62 @@ kbd {
     font-weight: 700;
 }
 
-.msg { min-height: 1.4em; margin: 12px 0 0; color: var(--tomato-d); font-weight: 600; }
+/* error / info callout under the menu buttons; hidden while empty */
+.note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border: 2px solid var(--tomato-d);
+    border-left-width: 6px;
+    border-radius: 6px;
+    background: #fbefe6;
+}
+
+.note:has(#menuMsg:empty) { display: none; }
+.note.info { border-color: var(--teal); background: #e7f0ec; }
+.note.info .btn { display: none; }
+.msg { margin: 0; flex: 1 1 220px; color: var(--tomato-d); font-weight: 600; }
+.note.info .msg { color: var(--ink); }
+
+.menu-right { display: grid; gap: 18px; align-content: center; }
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    counter-reset: step;
+}
+
+.steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 10px 0 0 0;
+    border-top: 4px solid var(--teal);
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
+}
+
+.steps li.s2 { border-top-color: var(--mustard); }
+.steps li.s3 { border-top-color: var(--tomato); }
+
+.steps b {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    font-stretch: 115%;
+    letter-spacing: .02em;
+    color: var(--ink);
+    margin-bottom: 2px;
+}
+
+.steps b::before { content: counter(step) ". "; color: var(--ink-3); }
 
 .howto { margin-top: 22px; border-top: 2px solid var(--paper-3); padding-top: 12px; color: var(--ink-2); }
 .howto summary { cursor: pointer; font-weight: 700; color: var(--ink); }
@@ -264,12 +328,12 @@ kbd {
     margin-top: 4px;
 }
 
-.code.word { font: 800 34px/1.1 system-ui, sans-serif; letter-spacing: 0; }
+.code.word { font: 800 34px/1.1 var(--font); letter-spacing: 0; }
 
 .lobby-cols { display: grid; grid-template-columns: 1fr 1.2fr; gap: 36px; flex: 1; align-content: start; }
 
 .lobby-cols h2 {
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--ink-3);
@@ -300,7 +364,7 @@ kbd {
 }
 
 .setrow .lbl { font-weight: 600; }
-.setrow .help { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); }
+.setrow .help { display: block; font-weight: 400; font-size: 13px; color: var(--ink-3); }
 
 .lobby-foot {
     display: flex;
@@ -313,6 +377,35 @@ kbd {
 
 .lobby-foot .grow { flex: 1; color: var(--ink-3); font-size: 14px; text-align: right; }
 
+.share { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+.copy-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.copy-row .btn { min-height: 44px; }
+
+.plist .badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 3px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+}
+.plist .badge.host { background: var(--ink); color: var(--paper); }
+.plist .badge.you { background: var(--teal); color: #f3ecdf; }
+.plist li.waiting { color: var(--ink-3); border-bottom-style: dashed; }
+.plist li.waiting .dot { border-style: dashed; border-color: var(--ink-3); background: transparent; }
+.dot { width: 18px; height: 18px; }
+
+.steps.compact { margin-top: 26px; grid-template-columns: 1fr; gap: 10px; }
+.steps.compact li { border-top: 0; border-left: 4px solid var(--teal); padding: 1px 0 1px 10px; }
+.steps.compact li.s2 { border-left-color: var(--mustard); }
+.steps.compact li.s3 { border-left-color: var(--tomato); }
+.steps.compact b { display: inline; font-size: 14px; margin-right: 6px; }
+.steps.compact b::before { content: none; }
+
+.busybar { height: 6px; margin-top: 14px; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--paper-2); }
+.busybar span { display: block; height: 100%; width: 35%; background: var(--teal); animation: busy 1.2s ease-in-out infinite alternate; }
+@keyframes busy { from { transform: translateX(-10%); } to { transform: translateX(200%); } }
+
 /* ---------- in-game HUD ---------- */
 
 #labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
@@ -324,7 +417,7 @@ kbd {
     transform: translate(-50%, -100%);
     background: rgba(28, 23, 19, .78);
     color: var(--paper);
-    font: 600 12px/1.3 system-ui, sans-serif;
+    font: 600 13px/1.3 var(--font);
     padding: 2px 7px;
     border-radius: 3px;
     white-space: nowrap;
@@ -333,7 +426,7 @@ kbd {
 
 .tag3d.big {
     background: none;
-    font: 900 18px/1 system-ui, sans-serif;
+    font: 900 18px/1 var(--font);
     letter-spacing: .04em;
     text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink);
 }
@@ -352,7 +445,7 @@ kbd {
     padding: 20px;
 }
 
-#blind h2 { font: 900 clamp(30px, 6vw, 44px)/1.1 system-ui, sans-serif; margin: 0 0 10px; }
+#blind h2 { font: 900 clamp(30px, 6vw, 44px)/1.1 var(--font); margin: 0 0 10px; }
 #blind p { margin: 0; opacity: .75; font-size: 15px; }
 
 #hud {
@@ -386,12 +479,12 @@ kbd {
     line-height: 1.25;
 }
 
-.role small { display: block; font-weight: 500; font-size: 12px; opacity: .75; }
+.role small { display: block; font-weight: 500; font-size: 13px; opacity: .8; }
 .role.seeker { border-left-color: var(--tomato); }
 .role.ghost { border-left-color: var(--ink-3); }
 
 .timer { background: var(--hud); border-radius: 4px; padding: 5px 14px 6px; text-align: center; line-height: 1.1; }
-.timer span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .14em; opacity: .7; }
+.timer span { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; opacity: .75; font-stretch: 112%; }
 .timer b { font: 800 26px/1.1 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 .timer.low b { color: #ffb39c; }
 
@@ -525,7 +618,7 @@ body.touch .act { padding: 12px 18px; }
     text-align: center;
     background: var(--tomato);
     color: #fff7ec;
-    font: 900 clamp(30px, 7vw, 54px)/1 system-ui, sans-serif;
+    font: 900 clamp(30px, 7vw, 54px)/1 var(--font);
     letter-spacing: .06em;
     padding: 14px 10px 12px;
     border-top: 3px solid var(--ink);
@@ -542,6 +635,79 @@ body.touch .act { padding: 12px 18px; }
     10% { opacity: 1; transform: rotate(-2deg) scaleY(1); }
     80% { opacity: 1; transform: rotate(-2deg); }
     100% { opacity: 0; transform: rotate(-2deg); }
+}
+
+/* sound toggle icon */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.icon-btn .cross { display: none; }
+.icon-btn[aria-pressed="false"] .wave { display: none; }
+.icon-btn[aria-pressed="false"] .cross { display: inline; }
+.icon-btn:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+.timer.low { box-shadow: inset 0 -3px 0 var(--tomato); }
+.timer.low b { animation: lowPulse 1s ease-in-out infinite; }
+@keyframes lowPulse { 50% { transform: scale(1.08); } }
+.timer b { display: inline-block; }
+
+/* whole-screen tint when you get found */
+.flash {
+    position: fixed;
+    inset: 0;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 0 10px var(--tomato), inset 0 0 120px rgba(207, 75, 40, .55);
+}
+.flash.show { animation: flashIn 1.4s ease-out forwards; }
+@keyframes flashIn { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* score pop near the aim point */
+.pop {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    z-index: 12;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    font: 900 34px/1 var(--font);
+    font-stretch: 115%;
+    color: var(--mustard);
+    text-shadow: 0 3px 0 var(--ink), 0 0 10px rgba(28, 23, 19, .6);
+    opacity: 0;
+    white-space: nowrap;
+}
+.pop small { display: block; font-size: 15px; font-weight: 700; color: var(--paper); margin-top: 4px; text-align: center; font-stretch: 100%; }
+.pop.show { animation: popUp 1.3s ease-out forwards; }
+@keyframes popUp {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
+    15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    25% { transform: translate(-50%, -50%) scale(1); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -110%); }
+}
+
+.verdict {
+    display: inline-block;
+    font: 900 13px/1 var(--font);
+    font-stretch: 115%;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 5px 8px 4px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+}
+.verdict:empty { display: none; }
+.verdict.win { background: var(--teal); color: #f3ecdf; }
+.verdict.lose { background: var(--tomato); color: #fff7ec; }
+.sheet.res-seekers { border-top: 8px solid var(--tomato); }
+.sheet.res-hiders { border-top: 8px solid var(--teal); }
+
+@media (prefers-reduced-motion: reduce) {
+    .timer.low b, .busybar span { animation: none; }
+    .flash.show { animation-duration: .01s; }
+    .banner.show, .pop.show { animation-timing-function: steps(1, end); }
 }
 
 /* ---------- paint kit ---------- */
@@ -564,7 +730,7 @@ body.touch .act { padding: 12px 18px; }
 
 .paint-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
 .paint-head strong { font-size: 15px; }
-.paint-tip { font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
+.paint-tip { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
 
 .prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .prow .label { margin: 0; width: 42px; flex: none; }
@@ -622,7 +788,7 @@ body.touch .act { padding: 12px 18px; }
 .score-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .score-table td { padding: 7px 4px; border-bottom: 1px solid var(--paper-3); vertical-align: middle; }
 .score-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-.score-table .out { color: var(--ink-3); font-size: 12.5px; display: block; font-weight: 500; }
+.score-table .out { color: var(--ink-3); font-size: 13px; display: block; font-weight: 500; }
 .score-table .nm { font-weight: 600; }
 
 .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 16px; flex-wrap: wrap; }
@@ -650,6 +816,8 @@ body.touch .act { padding: 12px 18px; }
     .menu-wrap { grid-template-columns: 1fr; gap: 26px; padding: 26px 18px; align-items: start; }
     .lobby-wrap { padding: 24px 18px 28px; }
     .lobby-cols { grid-template-columns: 1fr; gap: 24px; }
+    .steps { grid-template-columns: 1fr; gap: 12px; }
+    .menu-right { gap: 22px; }
     .code { font-size: 38px; }
 }
 
@@ -675,6 +843,9 @@ body.touch .act { padding: 12px 18px; }
 @media (max-width: 420px) {
     .role small { display: none; }
     .timer b { font-size: 22px; }
+    .timer { padding: 5px 10px 6px; white-space: nowrap; }
+    .hud-right #soundBtn { display: none; } /* still in the pause menu, and on M */
+    .count { padding: 7px 8px; }
 }
 </style>
 </head>
@@ -708,16 +879,20 @@ body.touch .act { padding: 12px 18px; }
                 </div>
                 <div><button type="button" id="practiceBtn" class="link">Practice seeking against bots</button></div>
             </div>
-            <p id="menuMsg" class="msg" role="status"></p>
+            <div class="note" id="menuNote">
+                <p id="menuMsg" class="msg" role="status"></p>
+                <button type="button" id="notePractice" class="btn small">Play practice instead</button>
+            </div>
 
             <details class="howto">
-                <summary>How to play</summary>
+                <summary>Controls and scoring</summary>
                 <p><b>Hiders</b> get time to paint before anyone looks. Find a spot, press <kbd>P</kbd> and paint straight onto your body. Right-click anything in the room to pick up its color. Then stay still. If you move, your paint moves with you.</p>
                 <p><b>Seekers</b> keep their eyes shut while the hiders paint, then click anything that looks off. Every miss leaves you dizzy for a moment.</p>
-                <p>Move with <kbd>WASD</kbd>, drag to look around, <kbd>Space</kbd> jumps. Hiders turn with <kbd>Q</kbd> and <kbd>E</kbd>. Hiders chirp now and then, which gives away where they are. <kbd>T</kbd> chirps on purpose for bonus points.</p>
+                <p>Move with <kbd>WASD</kbd>, drag to look around, <kbd>Space</kbd> jumps. Hiders turn with <kbd>Q</kbd> and <kbd>E</kbd>. Hiders chirp now and then, which gives away where they are. <kbd>T</kbd> chirps on purpose for bonus points. <kbd>M</kbd> mutes the sound.</p>
             </details>
         </div>
 
+        <div class="menu-right">
         <figure class="teaser">
             <canvas id="teaser" aria-label="Spot the hiders puzzle"></canvas>
             <figcaption>
@@ -729,6 +904,13 @@ body.touch .act { padding: 12px 18px; }
                 </span>
             </figcaption>
         </figure>
+
+        <ol class="steps" aria-label="How a round works">
+            <li class="s1"><b>Paint</b><span>Hiders get a head start. Pick a spot and paint your body to match what's behind you.</span></li>
+            <li class="s2"><b>Freeze</b><span>When the seekers open their eyes, stay put. Moving smears the illusion, and you chirp now and then.</span></li>
+            <li class="s3"><b>Seek</b><span>Seekers click anything that looks off. Every miss leaves them dizzy, so guess carefully.</span></li>
+        </ol>
+        </div>
     </div>
 </section>
 
@@ -739,14 +921,23 @@ body.touch .act { padding: 12px 18px; }
             <div>
                 <div class="label" id="lobbyKind">Room code</div>
                 <div class="code" id="roomCode">-----</div>
+                <p class="share" id="shareText">Friends open Hue &amp; Seek, type this code and press Join.</p>
             </div>
-            <button type="button" id="copyLink" class="btn small">Copy invite link</button>
+            <div class="copy-row" id="copyRow">
+                <button type="button" id="copyCode" class="btn small">Copy code</button>
+                <button type="button" id="copyLink" class="btn small">Copy invite link</button>
+            </div>
         </header>
 
         <div class="lobby-cols">
             <div>
                 <h2 id="playerHead">Players</h2>
                 <ul id="playerList" class="plist"></ul>
+                <ol class="steps compact" aria-label="How a round works">
+                    <li class="s1"><b>Paint</b><span>Hiders pick a spot and paint themselves to match it.</span></li>
+                    <li class="s2"><b>Freeze</b><span>Seekers open their eyes. Hiders hold still.</span></li>
+                    <li class="s3"><b>Seek</b><span>Click what looks off. Misses make you dizzy.</span></li>
+                </ol>
             </div>
             <div>
                 <h2>Rules</h2>
@@ -774,6 +965,9 @@ body.touch .act { padding: 12px 18px; }
         <div id="timer" class="timer"><span id="phaseName">HIDE</span><b id="clock">0:00</b></div>
         <div class="hud-right">
             <span id="leftCount" class="count"></span>
+            <button type="button" id="soundBtn" class="icon-btn" aria-label="Sound on (M)" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
             <button type="button" id="menuBtn" class="icon-btn" aria-label="Menu">&#9776;</button>
         </div>
     </div>
@@ -789,6 +983,8 @@ body.touch .act { padding: 12px 18px; }
 </div>
 
 <div id="banner" class="banner"></div>
+<div id="flash" class="flash"></div>
+<div id="pop" class="pop" aria-hidden="true"></div>
 
 <!-- Paint kit -->
 <div id="paint" class="paint hidden" role="dialog" aria-label="Paint kit">
@@ -853,7 +1049,8 @@ body.touch .act { padding: 12px 18px; }
 
 <!-- Round results -->
 <div id="results" class="overlay side hidden">
-    <div class="sheet">
+    <div class="sheet" id="resSheet">
+        <div class="verdict" id="resVerdict"></div>
         <h2 id="resTitle">Hiders win</h2>
         <p class="sub" id="resSub"></p>
         <table class="score-table"><tbody id="resBody"></tbody></table>
@@ -891,7 +1088,7 @@ body.touch .act { padding: 12px 18px; }
             <summary>How to play</summary>
             <p><b>Hiders:</b> press <kbd>P</kbd>, then click your body to paint. Right-click anything to pick up its color. Turn with <kbd>Q</kbd>/<kbd>E</kbd>. Then stay still. <kbd>T</kbd> chirps for +15 points, but seekers will hear it.</p>
             <p><b>Seekers:</b> click or tap anything that looks off. Misses make you dizzy for a moment.</p>
-            <p>Move with <kbd>WASD</kbd>, drag to look, <kbd>Space</kbd> to jump, hold <kbd>Tab</kbd> for scores.</p>
+            <p>Move with <kbd>WASD</kbd>, drag to look, <kbd>Space</kbd> to jump, hold <kbd>Tab</kbd> for scores, <kbd>M</kbd> to mute.</p>
         </details>
     </div>
 </div>
@@ -901,6 +1098,7 @@ body.touch .act { padding: 12px 18px; }
     <div class="sheet">
         <h2 id="busyTitle">Connecting</h2>
         <p id="busyText">One moment.</p>
+        <div class="busybar" aria-hidden="true"><span></span></div>
         <div class="sheet-actions"><button type="button" id="busyCancel" class="btn small">Cancel</button></div>
     </div>
 </div>
@@ -2977,6 +3175,7 @@ const C = {
     fx: [],
     results: null,
     lastTickSecond: -1,
+    foundAt: -1e9,
     jumpQueued: false
 };
 
@@ -3100,7 +3299,13 @@ function applyFx(m) {
         }
         addFx('text', m.x, m.y + 0.6, m.z, { text: 'FOUND', life: 1300 });
         if (m.id === C.myId) {
-            toast(C.settings.mode === 'infection' && !C.practice ? nameOf(m.by) + ' found you. You\'re a seeker now.' : nameOf(m.by) + ' found you.');
+            // the host turns found humans into seekers in infection mode, ghosts otherwise
+            const infected = C.settings.mode === 'infection';
+            C.foundAt = t;
+            banner('FOUND', nameOf(m.by) + ' spotted you. ' + (infected ? 'Now you seek.' : 'Watch the rest.'), '');
+            flash();
+        } else if (m.by === C.myId) {
+            pop('+100', nameOf(m.id) + ' found');
         }
         addFeed(m.by === C.myId ? 'You found ' + nameOf(m.id) : nameOf(m.by) + ' found ' + (m.id === C.myId ? 'you' : nameOf(m.id)));
         Sound.found();
@@ -3116,7 +3321,6 @@ function applyFx(m) {
         Sound.chirp(pan, 0.2 * clamp(1 - d / 22, 0.15, 1));
     } else if (m.k === 'join') addFeed(m.name + ' joined');
     else if (m.k === 'left') addFeed(m.name + ' left');
-    void t;
 }
 
 function onPhaseChange(prev, ph) {
@@ -3128,7 +3332,7 @@ function onPhaseChange(prev, ph) {
         if (C.me.role === 'h') banner('HIDE', 'Find a spot and paint yourself to match it.', 'hider');
     } else if (ph === 'seek') {
         Sound.phase();
-        if (C.me.role === 's') banner('SEEK', 'Click anything that looks off.', '');
+        if (C.me.role === 's') banner('SEEK', (document.body.classList.contains('touch') ? 'Tap' : 'Click') + ' anything that looks off.', '');
         else if (C.me.role === 'h') banner('SEEKERS ARE OUT', 'Stay still.', 'hider');
     } else if (ph === 'results' || ph === 'lobby') {
         Paint.close();
@@ -3588,6 +3792,7 @@ function isTyping(e) {
 window.addEventListener('keydown', e => {
     Sound.ensure();
     if (isTyping(e)) return;
+    if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { setSound(!Sound.on); toast('Sound ' + (Sound.on ? 'on' : 'off')); return; }
     const inGame = C.inRoom && C.phase !== 'lobby';
     if (!inGame) return;
     // keep Space/Enter from re-pressing whichever HUD button was clicked last
@@ -3624,6 +3829,10 @@ window.addEventListener('keyup', e => {
     keys.delete(e.code);
     if (e.code === 'Tab') hideOverlay('scores');
     if (e.code === 'Space' && Paint.open && !Paint.peekLatched) Paint.setPeek(false);
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { keys.clear(); if (Paint.open && !Paint.peekLatched) Paint.setPeek(false); }
 });
 
 window.addEventListener('blur', () => {
@@ -3890,6 +4099,27 @@ function banner(title, sub, kind) {
     el.classList.add('show');
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function flash() {
+    if (reducedMotion.matches) return;
+    const el = $('flash');
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+}
+
+function pop(text, sub) {
+    const el = $('pop');
+    el.textContent = text;
+    const s = document.createElement('small');
+    s.textContent = sub;
+    el.appendChild(s);
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+}
+
 function addFeed(text) {
     const li = document.createElement('li'), feed = $('feed');
     li.textContent = text;
@@ -3905,7 +4135,7 @@ const hideOverlay = id => $(id).classList.add('hidden');
 function togglePause() {
     if ($('pause').classList.contains('hidden')) {
         $('pLobby').classList.toggle('hidden', !iAmHost());
-        $('pSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
+        $('pSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off') + ' (M)';
         showOverlay('pause');
     } else hideOverlay('pause');
 }
@@ -3955,13 +4185,13 @@ function updateHud() {
         if (sec !== C.lastTickSecond) { C.lastTickSecond = sec; Sound.tick(); }
     }
     const n = hidersLeft();
-    $('leftCount').textContent = n + (n === 1 ? ' hider' : ' hiders');
+    $('leftCount').textContent = n + (n === 1 ? ' hider' : ' hiders') + (ph === 'seek' ? ' left' : '');
 
     let hint = '';
     if (role === 'h' && C.painting) hint = '';
     else if (role === 'h' && ph === 'hide') hint = touch ? 'Find a spot, then tap Paint. Tap Ready when you\'re done.' : 'Find a spot, press P to paint, Q/E to turn. Press R when you\'re done.';
     else if (role === 'h' && ph === 'seek') hint = C.settings.chirp ? 'Don\'t move. You\'ll chirp every ' + C.settings.chirp + 's whether you like it or not.' : 'Don\'t move.';
-    else if (role === 's' && ph === 'seek') hint = (C.me.flags & 2) ? 'Dizzy. Wait a second.' : (touch ? 'Tap anything inside the ring that looks off.' : 'Drag to look. Click anything inside the ring that looks off.');
+    else if (role === 's' && ph === 'seek') hint = (C.me.flags & 2) ? (t - C.foundAt < 4000 ? 'You\'re a seeker now. Your eyes open in a moment.' : 'Dizzy. Wait a second.') : (touch ? 'Tap anything inside the ring that looks off.' : 'Drag to look. Click anything inside the ring that looks off.');
     else if ((role === 'g' || role === 'w') && ph !== 'results') hint = 'Fly around and watch. Hiders are outlined for you.';
     $('hint').textContent = ph === 'results' ? '' : hint;
 
@@ -3996,7 +4226,8 @@ function renderLobby() {
         code.textContent = C.code || '-----';
         code.classList.remove('word');
     }
-    $('copyLink').classList.toggle('hidden', C.practice);
+    $('copyRow').classList.toggle('hidden', C.practice);
+    $('shareText').classList.toggle('hidden', C.practice);
 
     const list = $('playerList'), players = [...C.roster.values()];
     list.textContent = '';
@@ -4008,13 +4239,23 @@ function renderLobby() {
         nm.className = 'pname';
         nm.textContent = p.name;
         meta.className = 'pmeta';
-        const bits = [];
-        if (p.id === C.myId) bits.push('you');
-        if (p.id === C.hostId && !C.practice) bits.push('host');
-        if (p.bot) bits.push('bot');
-        if (p.score) bits.push(p.score + ' pts');
-        meta.textContent = bits.join(' · ');
-        li.append(dot, nm, meta);
+        meta.textContent = p.score ? p.score + ' pts' : '';
+        li.append(dot, nm);
+        const badge = (text, cls) => { const b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = text; li.appendChild(b); };
+        if (p.id === C.myId) badge('you', 'you');
+        if (p.id === C.hostId && !C.practice) badge('host', 'host');
+        if (p.bot) badge('bot', 'bot');
+        li.appendChild(meta);
+        list.appendChild(li);
+    }
+    // an empty slot makes it obvious the room is waiting for friends
+    if (!C.practice && players.filter(p => !p.bot).length < 2) {
+        const li = document.createElement('li'), dot = document.createElement('span'), nm = document.createElement('span');
+        li.className = 'waiting';
+        dot.className = 'dot';
+        nm.className = 'pname';
+        nm.textContent = 'Waiting for friends to join';
+        li.append(dot, nm);
         list.appendChild(li);
     }
 
@@ -4088,6 +4329,19 @@ function showResults(m) {
     const iWasSeeker = (m.rows || []).some(r => r[0] === C.myId && r[3] === 'seeker');
     const survivors = (m.rows || []).filter(r => r[3] === 'hid').length;
     $('resTitle').textContent = m.winner === 'seekers' ? 'Seekers win' : 'Hiders win';
+    $('resSheet').className = 'sheet ' + (m.winner === 'seekers' ? 'res-seekers' : 'res-hiders');
+    // a personal line on top: did *you* win this round?
+    const mine = (m.rows || []).find(r => r[0] === C.myId), v = $('resVerdict');
+    let verdict = '', vk = '';
+    if (mine) {
+        const out = mine[3], pts = mine[1], ptsText = ' · ' + (pts > 0 ? '+' : '') + pts + ' pts';
+        if (out === 'hid') { verdict = 'You stayed hidden' + ptsText; vk = 'win'; }
+        else if (out === 'found') { verdict = 'You were found' + ptsText; vk = 'lose'; }
+        else if (out === 'seeker') { verdict = (m.winner === 'seekers' ? 'You win' : 'You lose') + ptsText; vk = m.winner === 'seekers' ? 'win' : 'lose'; }
+        else if (out === 'late') verdict = 'You joined mid-round';
+    }
+    v.textContent = verdict;
+    v.className = 'verdict ' + vk;
     $('resSub').textContent = m.winner === 'seekers' ? 'Every hider was found.' : survivors + (survivors === 1 ? ' hider' : ' hiders') + ' made it. Outlines show where they were.';
     const outText = { hid: 'hid till the end', found: 'found', seeker: 'seeker', late: 'joined mid-round' };
     const rows = (m.rows || []).map(([id, pts, total, out]) => {
@@ -4102,6 +4356,8 @@ function showResults(m) {
     showOverlay('results');
     Sound.phase();
     if (iWasSeeker && m.winner === 'seekers') banner('ALL FOUND', 'Nice eyes.', '');
+    else if (mine && mine[3] === 'hid') banner('YOU MADE IT', 'Nobody spotted you.', 'hider');
+    else if (iWasSeeker) banner('TIME\'S UP', survivors + (survivors === 1 ? ' hider' : ' hiders') + ' got away.', '');
 }
 
 /* =========================================================
@@ -4111,7 +4367,8 @@ function showResults(m) {
 function menuMsg(text, info) {
     const el = $('menuMsg');
     el.textContent = text || '';
-    el.style.color = info ? 'var(--ink-2)' : '';
+    // the callout hides itself while empty; info notes drop the "practice instead" button
+    $('menuNote').classList.toggle('info', !!info);
 }
 
 function myName() {
@@ -4279,12 +4536,16 @@ function leaveRoom(message) {
 
 $('hostBtn').addEventListener('click', startHosting);
 $('practiceBtn').addEventListener('click', startPractice);
+$('notePractice').addEventListener('click', startPractice);
 $('joinBtn').addEventListener('click', () => joinRoom($('codeInput').value));
 $('codeInput').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(e.target.value); });
 $('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('leaveBtn').addEventListener('click', () => leaveRoom(''));
 $('startBtn').addEventListener('click', () => { if (C.host) C.host.startRound(); });
+$('copyCode').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(C.code); toast('Room code ' + C.code + ' copied.'); } catch (e) { window.prompt('Copy this room code:', C.code); }
+});
 $('copyLink').addEventListener('click', async () => {
     const url = new URL(location.href);
     url.searchParams.set('room', C.code);
@@ -4294,11 +4555,15 @@ $('copyLink').addEventListener('click', async () => {
 $('menuBtn').addEventListener('click', togglePause);
 $('pResume').addEventListener('click', () => hideOverlay('pause'));
 $('pScores').addEventListener('click', () => { hideOverlay('pause'); renderScores(); showOverlay('scores'); });
-$('pSound').addEventListener('click', () => {
-    Sound.on = !Sound.on;
-    store.set('sound', Sound.on ? '1' : '0');
-    $('pSound').textContent = 'Sound: ' + (Sound.on ? 'on' : 'off');
-});
+function setSound(on) {
+    Sound.on = on;
+    store.set('sound', on ? '1' : '0');
+    $('pSound').textContent = 'Sound: ' + (on ? 'on' : 'off') + ' (M)';
+    $('soundBtn').setAttribute('aria-pressed', String(on));
+    $('soundBtn').setAttribute('aria-label', 'Sound ' + (on ? 'on' : 'off') + ' (M)');
+}
+$('pSound').addEventListener('click', () => setSound(!Sound.on));
+$('soundBtn').addEventListener('click', e => { setSound(!Sound.on); e.currentTarget.blur(); });
 $('pLobby').addEventListener('click', () => { hideOverlay('pause'); if (C.host) C.host.toLobby(); });
 $('pLeave').addEventListener('click', () => leaveRoom(''));
 $('scoresClose').addEventListener('click', () => hideOverlay('scores'));
@@ -4435,7 +4700,7 @@ const Teaser = {
         if (!total) t = '';
         else if (found === total) t = 'All ' + total + ' found. You\'d make a decent seeker.';
         else if (this.revealed) t = 'There they were. The outlines show the hiders.';
-        else if (found === 0) t = total + ' hiders are in this picture. Click them.' + (this.misses ? ' Misses: ' + this.misses + '.' : '');
+        else if (found === 0) t = total + ' hiders are in this picture. ' + (document.body.classList.contains('touch') ? 'Tap' : 'Click') + ' them.' + (this.misses ? ' Misses: ' + this.misses + '.' : '');
         else t = 'Found ' + found + ' of ' + total + '.' + (this.misses ? ' Misses: ' + this.misses + '.' : '');
         $('teaserText').textContent = t;
     },
@@ -4499,6 +4764,7 @@ window.addEventListener('resize', resize);
     if (room) {
         $('codeInput').value = room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
         menuMsg('You were invited to room ' + $('codeInput').value + '. Pick a name and press Join.', true);
+        $('joinBtn').classList.add('primary');
     }
     if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
     if (NO_WEBGL) {

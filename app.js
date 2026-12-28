@@ -57,6 +57,27 @@ const featuredStage =
 const spinner =
     document.getElementById("spinner");
 
+const reloadButton =
+    document.getElementById("reloadButton");
+
+const newTabButton =
+    document.getElementById("newTabButton");
+
+const frameSlow =
+    document.getElementById("frameSlow");
+
+const frameSlowLink =
+    document.getElementById("frameSlowLink");
+
+const randomButton =
+    document.getElementById("randomGame");
+
+const recentSection =
+    document.getElementById("recent");
+
+const recentList =
+    document.getElementById("recentList");
+
 
 const reducedMotion =
     window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -71,6 +92,12 @@ let games = null;
 
 // One box element per game, built once and moved between shelves.
 const boxes = new Map();
+
+// Each game's cover art, for the player's colour swatch.
+const arts = new Map();
+
+let currentGame = null;
+let slowTimer = 0;
 
 let shownGames = [];
 let shelfColumns = 0;
@@ -241,6 +268,8 @@ function buildBox(game, index, { featured = false } = {}) {
 function createShelfBox(game, index) {
 
     const { box3d, faces, art } = buildBox(game, index);
+
+    arts.set(game, art);
 
     const box = document.createElement("button");
     box.type = "button";
@@ -690,7 +719,14 @@ function pullAndOpen(game, box, art) {
 }
 
 
-function openGame(game, opener, art) {
+const gameKey = game => String(game.id || game.title);
+
+function findGame(key) {
+    return games ? games.find(game => gameKey(game) === key) : null;
+}
+
+
+function openGame(game, opener, art, { fromHistory = false } = {}) {
 
     if (!game.iframe) {
 
@@ -702,20 +738,54 @@ function openGame(game, opener, art) {
     }
 
     lastOpener = opener || null;
+    currentGame = game;
+    art = art || arts.get(game);
 
     modalTitle.textContent = game.title;
     modalSwatch.style.setProperty("--swatch", art ? art.spine : "");
     frameLoadingName.textContent = game.title;
-    frameLoading.hidden = false;
+    newTabButton.href = game.iframe;
+    frameSlowLink.href = game.iframe;
+
+    loadGameFrame(game);
+
+    gameModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    setPageInert(true);
+    gameWindow.focus();
+
+    rememberPlayed(game);
+
+    // A history entry per game, so the phone's back button closes it
+    // and the address can be shared to open that game directly.
+    if (!fromHistory) {
+        history.pushState(
+            { gamehubGame: gameKey(game) },
+            "",
+            `#play=${encodeURIComponent(gameKey(game))}`
+        );
+    }
+}
 
 
-    // A fresh iframe each time, so closing really stops the game (and its sound).
+// A fresh iframe each time, so closing (or restarting) really stops the game and its sound.
+function loadGameFrame(game) {
+
     removeGameFrame();
+
+    frameLoading.hidden = false;
+    frameSlow.hidden = true;
+
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => {
+        frameSlow.hidden = false;
+    }, 9000);
 
     const frame = document.createElement("iframe");
     frame.id = "gameFrame";
     frame.title = game.title;
     frame.allowFullscreen = true;
+    frame.allow = "fullscreen; gamepad; autoplay";
 
     frame.addEventListener("load", () => {
 
@@ -723,17 +793,13 @@ function openGame(game, opener, art) {
             return;
         }
 
+        clearTimeout(slowTimer);
         frameLoading.hidden = true;
         frame.focus();
     });
 
     frame.src = game.iframe;
     iframeContainer.appendChild(frame);
-
-
-    gameModal.classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-    gameWindow.focus();
 }
 
 
@@ -757,19 +823,47 @@ function closeGame() {
         return;
     }
 
-    if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+    // Opened with its own history entry: step back, and popstate does the closing.
+    if (history.state && history.state.gamehubGame) {
+        history.back();
+        return;
+    }
+
+    closeGameNow();
+}
+
+
+function closeGameNow() {
+
+    if (gameModal.classList.contains("hidden")) {
+        return;
+    }
+
+    if (fullscreenElement()) {
+        exitFullscreen();
     }
 
     gameModal.classList.add("hidden");
     removeGameFrame();
+    clearTimeout(slowTimer);
+    currentGame = null;
     document.body.style.overflow = "";
+    setPageInert(false);
 
     document
         .querySelectorAll(".box.is-pulled, .box.is-active")
         .forEach(box => box.classList.remove("is-pulled", "is-active"));
 
-    if (lastOpener && lastOpener.isConnected) {
+    // The "played lately" list is rebuilt with this game first, so focus its new button.
+    const fromRecent =
+        lastOpener && lastOpener.classList.contains("recent-game");
+
+    renderRecent();
+
+    if (fromRecent) {
+        const first = recentList.querySelector(".recent-game");
+        if (first) first.focus({ preventScroll: true });
+    } else if (lastOpener && lastOpener.isConnected) {
         lastOpener.focus({ preventScroll: true });
     }
 
@@ -858,25 +952,211 @@ modalBackdrop.addEventListener(
     closeGame
 );
 
-fullscreenButton.addEventListener(
-    "click",
-    async () => {
+const fullscreenElement = () =>
+    document.fullscreenElement || document.webkitFullscreenElement || null;
 
-        try {
+function exitFullscreen() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
 
-            if (iframeContainer.requestFullscreen) {
-                await iframeContainer.requestFullscreen();
-            }
-
-        } catch (error) {
-
-            console.error(
-                "Fullscreen failed:",
-                error
-            );
-        }
+    if (exit) {
+        Promise.resolve(exit.call(document)).catch(() => {});
     }
-);
+}
+
+fullscreenButton.addEventListener("click", async () => {
+
+    if (fullscreenElement()) {
+        exitFullscreen();
+        return;
+    }
+
+    const enter =
+        iframeContainer.requestFullscreen || iframeContainer.webkitRequestFullscreen;
+
+    try {
+
+        if (enter) {
+            await enter.call(iframeContainer);
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Fullscreen failed:",
+            error
+        );
+    }
+});
+
+function updateFullscreenButton() {
+
+    const on = Boolean(fullscreenElement());
+
+    fullscreenButton.title = on ? "Exit fullscreen" : "Fullscreen";
+    fullscreenButton.querySelector(".tool-label").textContent =
+        on ? "Exit fullscreen" : "Fullscreen";
+}
+
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+
+// Phones and iPhones can't put a box fullscreen: hide the button rather than have it do nothing.
+if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+    fullscreenButton.hidden = true;
+}
+
+
+reloadButton.addEventListener("click", () => {
+
+    if (currentGame) {
+        loadGameFrame(currentGame);
+        gameWindow.focus();
+    }
+});
+
+
+/*
+    History: back closes the game, forward reopens it,
+    and a #play=<id> address opens that game on arrival.
+*/
+
+window.addEventListener("popstate", event => {
+
+    const key =
+        event.state && event.state.gamehubGame;
+
+    if (!key) {
+        closeGameNow();
+        return;
+    }
+
+    const game = findGame(key);
+
+    if (game && gameModal.classList.contains("hidden") && !schoolCheckOpen()) {
+        openGame(game, null, null, { fromHistory: true });
+    }
+});
+
+
+let pendingDeepLink = null;
+
+function readDeepLink() {
+
+    const match =
+        location.hash.match(/^#play=(.+)$/);
+
+    if (!match) {
+        return;
+    }
+
+    let key = "";
+
+    try {
+        key = decodeURIComponent(match[1]);
+    } catch (error) {
+        return;
+    }
+
+    // Swap the address for the plain page first, so back from the game stays on GameHub.
+    history.replaceState(null, "", location.pathname + location.search);
+
+    pendingDeepLink = findGame(key);
+}
+
+function openPendingDeepLink() {
+
+    if (pendingDeepLink && !schoolCheckOpen()) {
+        const game = pendingDeepLink;
+        pendingDeepLink = null;
+        openGame(game, null, null);
+    }
+}
+
+
+/*
+    Played lately: the last few games opened in this browser.
+*/
+
+const RECENT_KEY = "gamehub.recent";
+const RECENT_MAX = 3;
+
+function readRecent() {
+
+    try {
+        const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        return Array.isArray(list) ? list.filter(key => typeof key === "string") : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function rememberPlayed(game) {
+
+    const key = gameKey(game);
+    const list = [key, ...readRecent().filter(other => other !== key)].slice(0, 10);
+
+    try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    } catch (error) {
+        // Storage blocked: nothing to remember, nothing breaks.
+    }
+}
+
+function renderRecent() {
+
+    if (!games) {
+        return;
+    }
+
+    const played =
+        readRecent()
+            .map(findGame)
+            .filter(Boolean)
+            .slice(0, RECENT_MAX);
+
+    recentList.replaceChildren(
+        ...played.map(game => {
+
+            const art = arts.get(game);
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "recent-game";
+            button.style.setProperty("--swatch", art ? art.spine : "");
+            button.textContent = game.title;
+            button.addEventListener("click", () => openGame(game, button, art));
+
+            const item = document.createElement("li");
+            item.appendChild(button);
+
+            return item;
+        })
+    );
+
+    recentSection.hidden = played.length === 0;
+}
+
+
+/*
+    Random game: takes a box off the shelf for you,
+    from whatever the search is currently showing.
+*/
+
+randomButton.addEventListener("click", () => {
+
+    const pool =
+        shownGames.length ? shownGames : (games || []);
+
+    if (!pool.length) {
+        return;
+    }
+
+    const game = pool[Math.floor(Math.random() * pool.length)];
+    const box = boxes.get(game).querySelector(".box");
+
+    box.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" });
+    pullAndOpen(game, box, arts.get(game));
+});
 
 
 /*
@@ -960,9 +1240,15 @@ async function loadGames() {
 
         setupFeatured(featured, games.indexOf(featured));
 
+        renderRecent();
+        randomButton.disabled = false;
+
 
         // Respects anything typed while the list was loading.
         applySearch();
+
+        readDeepLink();
+        openPendingDeepLink();
 
 
         // Refit cover titles once the real font is in, since it changes their width.
@@ -1072,6 +1358,7 @@ document.getElementById("gateNo").addEventListener("click", () => {
     }
 
     setPageInert(false);
+    openPendingDeepLink();
 });
 
 if (schoolCheckOpen()) {

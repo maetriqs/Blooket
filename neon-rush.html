@@ -1,1756 +1,1047 @@
 <!DOCTYPE html>
+<!-- By The_headphones -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Rush</title>
-
 <style>
-* {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
+@font-face {
+  font-family: "Archivo Variable";
+  src: url("fonts/archivo-wdth.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
 }
-
-html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #050816;
-    font-family: Arial, Helvetica, sans-serif;
+:root {
+  --ink: #fff3e6;
+  --plum: #1b0a2a;
+  --teal: #2fe6c8;
+  --coral: #ff4f6d;
+  --gold: #ffc24a;
+  --font: "Archivo Variable", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--plum); font-family: var(--font); color: var(--ink); }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: default; }
+#sky, #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-body {
-    touch-action: none;
+/* ---------- HUD ---------- */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#dist {
+  position: absolute; left: 18px; top: max(12px, env(safe-area-inset-top));
+  font-weight: 900; font-stretch: 112%; font-size: clamp(34px, 6vw, 54px); line-height: 1;
+  text-shadow: 3px 3px 0 #6b1340;
+  font-variant-numeric: tabular-nums;
 }
-
-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
+#dist small { font-size: .42em; font-weight: 700; margin-left: 4px; color: var(--teal); text-shadow: none; }
+#spd { position: absolute; left: 20px; top: calc(max(12px, env(safe-area-inset-top)) + clamp(40px, 6.6vw, 60px)); font-size: 14px; font-weight: 700; letter-spacing: .12em; color: #ffd6e2; opacity: .85; }
+#spdbar { display: inline-block; vertical-align: middle; width: 70px; height: 6px; margin-left: 8px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
+#spdfill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--gold), var(--coral)); }
+#topright { position: absolute; right: 12px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+#bestTag { font-size: 14px; font-weight: 700; letter-spacing: .1em; margin-right: 6px; color: #ffd6e2; }
+#bestTag b { color: var(--gold); font-size: 18px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ibtn {
+  width: 44px; height: 44px; border-radius: 10px; border: 2px solid rgba(255,243,230,.35);
+  background: rgba(27,10,42,.72); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0;
 }
-
-#ui {
-    position: fixed;
-    inset: 0;
-    color: white;
-    pointer-events: none;
+.ibtn:hover { border-color: var(--teal); }
+.ibtn svg { width: 20px; height: 20px; fill: currentColor; }
+#toast {
+  position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%) scale(.9);
+  font-weight: 900; font-stretch: 125%; font-size: clamp(28px, 6vw, 48px); letter-spacing: .04em;
+  color: var(--gold); text-shadow: 3px 3px 0 #6b1340; opacity: 0; transition: opacity .25s, transform .25s; white-space: nowrap;
 }
+#toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#flash { position: absolute; inset: 0; background: #fff3e6; opacity: 0; pointer-events: none; }
 
-#topbar {
-    position: absolute;
-    top: env(safe-area-inset-top, 12px);
-    left: 0;
-    width: 100%;
-    padding: 14px 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    pointer-events: none;
-    text-shadow: 0 2px 8px #000;
+/* touch hints: shown on coarse pointers during play */
+.thint {
+  position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%;
+  border: 2px solid rgba(255,243,230,.3); display: none; place-items: center; background: rgba(27,10,42,.4);
+  transition: background .08s, border-color .08s;
 }
+.thint svg { width: 26px; height: 26px; fill: var(--ink); opacity: .8; }
+.thint.on { background: rgba(47,230,200,.35); border-color: var(--teal); }
+#tl { left: 18px; } #tr { right: 18px; }
+body.touch.playing .thint { display: grid; }
 
-.stat {
-    font-weight: 800;
-    font-size: clamp(15px, 3vw, 23px);
+/* ---------- Panels ---------- */
+.panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(92vw, 460px); max-height: 94vh; overflow: auto;
+  padding: 26px 26px 22px; text-align: center; pointer-events: auto;
+  background: rgba(23,8,36,.93); border: 2px solid #4a2266; border-radius: 16px;
+  box-shadow: 0 0 0 6px rgba(23,8,36,.5), 8px 10px 0 rgba(107,19,64,.55);
 }
-
-#pauseButton {
-    position: absolute;
-    right: 16px;
-    top: 58px;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    padding: 0;
-    margin: 0;
-    color: white;
-    background: rgba(255,255,255,.14);
-    font-size: 18px;
-    cursor: pointer;
-    pointer-events: auto;
+.panel.hidden { display: none; }
+h1 {
+  margin: 0; font-weight: 900; font-stretch: 125%; font-style: italic; line-height: .9;
+  font-size: clamp(46px, 12vw, 72px); letter-spacing: -.01em; color: var(--ink);
+  text-shadow: 3px 3px 0 var(--coral), 6px 6px 0 #6b1340;
 }
-
-#centerMessage {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: min(92%, 520px);
-    text-align: center;
-    pointer-events: auto;
+h1 span { color: var(--teal); }
+h2 { margin: 0 0 4px; font-weight: 900; font-stretch: 118%; font-size: clamp(30px, 8vw, 40px); color: var(--coral); text-shadow: 3px 3px 0 #3a0f2d; }
+.tag { margin: 14px 0 16px; font-size: 16px; line-height: 1.45; color: #ffd6e2; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align: left; font-size: 14px; color: #f2dfff; margin: 0 auto 18px; width: max-content; max-width: 100%; }
+.keys b { color: var(--gold); font-weight: 800; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13px; color: #e8d4f5; margin: -4px 0 16px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.btn {
+  font-family: var(--font); font-weight: 900; font-stretch: 115%; font-size: 19px; letter-spacing: .06em;
+  min-height: 52px; padding: 12px 34px; border-radius: 12px; cursor: pointer; border: 0;
+  color: #1b0a2a; background: var(--teal); box-shadow: 4px 4px 0 #0d6e62; transition: transform .08s, box-shadow .08s;
 }
-
-#centerMessage h1 {
-    margin: 0 0 10px;
-    font-size: clamp(42px, 11vw, 78px);
-    letter-spacing: 5px;
-    color: #57f6ff;
-    text-shadow:
-        0 0 10px #57f6ff,
-        0 0 30px #167dff,
-        0 0 60px #167dff;
-}
-
-#centerMessage p {
-    margin: 8px 0;
-    color: #d5ddff;
-    font-size: clamp(14px, 3.5vw, 19px);
-    line-height: 1.5;
-}
-
-#startButton {
-    display: inline-block;
-    border: 0;
-    padding: 15px 34px;
-    margin-top: 15px;
-    border-radius: 999px;
-    color: white;
-    background: linear-gradient(135deg,#087cff,#8a35ff);
-    font-size: 18px;
-    font-weight: 900;
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-    box-shadow:
-        0 0 15px rgba(40,120,255,.5),
-        0 0 35px rgba(130,40,255,.25);
-}
-
-#startButton:active {
-    transform: scale(.95);
-}
-
-.hidden {
-    display: none !important;
-}
-
-#touchControls {
-    position: fixed;
-    left: 0;
-    bottom: max(20px, env(safe-area-inset-bottom));
-    width: 100%;
-    padding: 0 20px;
-    display: flex;
-    justify-content: space-between;
-    pointer-events: none;
-}
-
-.touchButton {
-    width: min(27vw, 110px);
-    height: min(27vw, 110px);
-    border-radius: 50%;
-    border: 2px solid rgba(255,255,255,.22);
-    background: rgba(255,255,255,.10);
-    backdrop-filter: blur(7px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: white;
-    font-size: 35px;
-    pointer-events: auto;
-    touch-action: none;
-}
-
-.touchButton:active {
-    background: rgba(80,200,255,.25);
-}
-
-@media (min-width: 900px) {
-    #touchControls {
-        display: none;
-    }
+.btn:hover { background: #5ef5dc; }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #0d6e62; }
+.btn.alt { background: transparent; color: var(--ink); box-shadow: none; border: 2px solid rgba(255,243,230,.35); font-size: 16px; padding: 10px 22px; margin-left: 8px; }
+.small { font-size: 13px; color: #cdb5df; margin-top: 14px; }
+.big { font-weight: 900; font-stretch: 115%; font-size: clamp(44px, 12vw, 64px); line-height: 1; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+.big small { font-size: .38em; color: var(--teal); margin-left: 4px; }
+.row { display: flex; justify-content: center; gap: 22px; font-size: 15px; color: #ffd6e2; margin-bottom: 18px; }
+.row b { color: var(--gold); font-size: 18px; }
+#newBest { display: inline-block; margin: 2px 0 10px; padding: 4px 12px; border-radius: 6px; background: var(--gold); color: #1b0a2a; font-weight: 900; font-size: 14px; letter-spacing: .1em; }
+#newBest.hidden { display: none; }
+@media (max-height: 520px) {
+  .panel { padding: 16px 20px 14px; }
+  .tag { margin: 8px 0 10px; }
+  .keys { margin-bottom: 10px; }
 }
 </style>
 </head>
-
 <body>
-
-<canvas id="game"></canvas>
-
-<div id="ui">
-
-    <div id="topbar">
-        <div class="stat">
-            SCORE: <span id="score">0</span>
-        </div>
-
-        <div class="stat">
-            BEST: <span id="best">0</span>
-        </div>
+<div id="stage">
+  <canvas id="sky"></canvas>
+  <canvas id="gl"></canvas>
+  <div id="flash"></div>
+  <div id="hud">
+    <div id="dist">0<small>m</small></div>
+    <div id="spd">SPEED<span id="spdbar"><span id="spdfill"></span></span></div>
+    <div id="toast"></div>
+    <div class="thint" id="tl"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8 1.6-1.6L10.2 12l6.9-6.4z"/></svg></div>
+    <div class="thint" id="tr"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8-1.6-1.6 6.9-6.4L6.9 5.6z"/></svg></div>
+    <div id="topright">
+      <span id="bestTag">BEST <b id="bestVal">0</b></span>
+      <button class="ibtn" id="muteBtn" type="button" aria-label="Mute (M)"><svg viewBox="0 0 24 24" id="muteIcon"></svg></button>
+      <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause (P)"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     </div>
+  </div>
 
-    <button id="pauseButton" type="button">Ⅱ</button>
-
-    <div id="centerMessage">
-
-        <h1>NEON RUSH</h1>
-
-        <p id="message">
-            Dodge the barriers. Grab the energy orbs.<br>
-            How far can you get?
-        </p>
-
-        <button id="startButton" type="button">
-            START RUN
-        </button>
-
+  <div class="panel" id="startPanel">
+    <h1>NEON<br><span>RUSH</span></h1>
+    <p class="tag">Roll a hot pearl down an endless glass causeway.<br>Ride the rails, hit the ramps, thread the gates.</p>
+    <div class="legend">
+      <span><i style="background:#2fe6c8"></i>causeway</span>
+      <span><i style="background:#ffc24a"></i>bridge &amp; ramp</span>
+      <span><i style="background:#ff5fa8"></i>split</span>
+      <span><i style="background:#ff4f6d"></i>blocks: avoid</span>
     </div>
-
-    <div id="touchControls">
-
-        <div class="touchButton" id="leftButton">
-            ◀
-        </div>
-
-        <div class="touchButton" id="rightButton">
-            ▶
-        </div>
-
+    <div class="keys">
+      <b>&larr; &rarr; / A D</b><span>steer</span>
+      <b>Touch</b><span>hold left or right half</span>
+      <b>P / Esc</b><span>pause &nbsp;&middot;&nbsp; <b>M</b> mute</span>
     </div>
+    <button class="btn" id="startBtn" type="button">ROLL OUT</button>
+    <div class="small">Enter or Space to start</div>
+  </div>
 
+  <div class="panel hidden" id="pausePanel">
+    <h2 style="color:var(--teal)">PAUSED</h2>
+    <p class="tag">Take a breath. The causeway waits.</p>
+    <button class="btn" id="resumeBtn" type="button">RESUME</button><button class="btn alt" id="quitBtn" type="button">RESTART</button>
+    <div class="small">P, Esc or Enter to resume</div>
+  </div>
+
+  <div class="panel hidden" id="overPanel">
+    <h2 id="overTitle">CRASHED</h2>
+    <div class="tag" id="overWhy" style="margin:4px 0 0">You hit a block.</div>
+    <div class="big" id="overDist">0<small>m</small></div>
+    <div id="newBest" class="hidden">NEW BEST</div>
+    <div class="row"><span>BEST <b id="overBest">0</b> m</span><span>TOP SPEED <b id="overSpd">0</b> km/h</span></div>
+    <button class="btn" id="againBtn" type="button">ROLL AGAIN</button>
+    <div class="small">R, Space or Enter to restart</div>
+  </div>
 </div>
 
-<script>
-"use strict";
+<script type="module">
+// By The_headphones
+import * as THREE from "./libs/three.module.min.js";
 
-/* =========================================================
-   NEON RUSH
-   ========================================================= */
+/* ================= constants ================= */
+const L = 3;            // row length along the track
+const LANES = 5;
+const LW = 1.5;         // lane width
+const FULL = 31;        // all five lanes
+const SLOPE = 0.18;     // downhill gradient
+const R = 0.42;         // ball radius
+const RAMP_H = 1.1;
+const GRAV = 34;
+const JUMP_G = 40;      // ramp launch gravity (arc height comes from flight time)
+const THICK = 0.35;
+const VIEW_AHEAD = 230;
+const CAM_H = 4.0, CAM_D = 8.2; // camera height / distance behind the ball // how far ahead rows exist
+const KEY_BEST = "gamehub.neon-rush.best";
+const KEY_MUTE = "gamehub.neon-rush.muted";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d", { alpha: false });
+const TINTS = [
+  new THREE.Color("#2fe6c8"), // 0 causeway
+  new THREE.Color("#ffc24a"), // 1 bridge / ramp
+  new THREE.Color("#ff5fa8"), // 2 split
+  new THREE.Color("#6fb6ff"), // 3 sliders / gates
+];
+const OBS_COL = [new THREE.Color("#ff4f6d"), new THREE.Color("#ff8a3d"), new THREE.Color("#ff4f6d")];
+const FOG = new THREE.Color("#3d1446");
 
-const scoreEl = document.getElementById("score");
-const bestEl = document.getElementById("best");
-const centerMessage = document.getElementById("centerMessage");
-const message = document.getElementById("message");
-const startButton = document.getElementById("startButton");
-const pauseButton = document.getElementById("pauseButton");
+const $ = (id) => document.getElementById(id);
+const lx = (lane) => (lane - 2) * LW;
+const rand = (a, b) => a + Math.random() * (b - a);
+const irand = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-let W = window.innerWidth;
-let H = window.innerHeight;
-let DPR = 1;
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let best = parseInt(store(KEY_BEST) || "0", 10) || 0;
+let muted = store(KEY_MUTE) === "1";
 
-let running = false;
-let paused = false;
+/* ================= renderer / scene ================= */
+const stage = $("stage");
+const glCanvas = $("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setClearColor(0x000000, 0);
+let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pixelRatio);
 
-let score = 0;
-let best = 0;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(FOG, 50, VIEW_AHEAD - 20);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 500);
 
-let distance = 0;
-let speed = 7;
-let difficulty = 0;
+scene.add(new THREE.HemisphereLight(0xffb3d9, 0x1f6f78, 1.4));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.2);
+sun.position.set(-4, 8, 5);
+scene.add(sun);
 
-let road = [];
-let objects = [];
-let particles = [];
+/* ---------- canvas textures ---------- */
+function canvasTex(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+// glass panel: dark body, bright frame, faint sheen
+const tileTex = canvasTex(64, 128, (g, w, h) => {
+  g.fillStyle = "#1c1c26"; g.fillRect(0, 0, w, h);
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.45, "rgba(255,255,255,.10)"); gr.addColorStop(.5, "rgba(255,255,255,.18)"); gr.addColorStop(.55, "rgba(255,255,255,.06)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(w / 2, 10); g.lineTo(w / 2, h - 10); g.stroke();
+  g.strokeStyle = "#ffffff"; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+  g.fillStyle = "#ffffff";
+  [[6, 6], [w - 12, 6], [6, h - 12], [w - 12, h - 12]].forEach(([x, y]) => g.fillRect(x, y, 6, 6));
+});
+// ramp: chevrons pointing downhill-forward
+const rampTex = canvasTex(64, 128, (g, w, h) => {
+  g.fillStyle = "#3a3020"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#ffffff"; g.lineWidth = 7; g.lineJoin = "miter";
+  for (let i = 0; i < 4; i++) {
+    const y = 20 + i * 30;
+    g.beginPath(); g.moveTo(10, y + 14); g.lineTo(w / 2, y); g.lineTo(w - 10, y + 14); g.stroke();
+  }
+  g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+});
+// blocks: hazard stripes
+const obsTex = canvasTex(64, 64, (g, w, h) => {
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#5a5a5a";
+  for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(i * 24, h); g.lineTo(i * 24 + 12, h); g.lineTo(i * 24 + 12 + h, 0); g.lineTo(i * 24 + h, 0); g.fill(); }
+  g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+});
+// ball skin
+const ballTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#fff3e6"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#ff4f6d"; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 4, 0, 18, h);
+  g.fillStyle = "#2fe6c8"; g.fillRect(0, h / 2 - 7, w, 14);
+});
+// soft disc sprite
+const dotTex = canvasTex(64, 64, (g, w) => {
+  const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.4, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, w);
+});
 
-let spawnTimer = 600;
-let coinTimer = 500;
+/* ---------- instanced meshes ---------- */
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+function instanced(mat, max) {
+  const m = new THREE.InstancedMesh(boxGeo, mat, max);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.setColorAt(0, new THREE.Color());
+  m.count = 0; m.frustumCulled = false;
+  scene.add(m); return m;
+}
+const tiles = instanced(new THREE.MeshBasicMaterial({ map: tileTex }), 700);
+const ramps = instanced(new THREE.MeshBasicMaterial({ map: rampTex, color: 0xffc24a }), 60);
+const rails = instanced(new THREE.MeshBasicMaterial(), 700);
+const deco = instanced(new THREE.MeshBasicMaterial(), 120);
+const obs = instanced(new THREE.MeshLambertMaterial({ map: obsTex, emissive: 0x501020 }), 400);
+const shards = instanced(new THREE.MeshBasicMaterial(), 36);
+const towers = instanced(new THREE.MeshBasicMaterial({ color: 0x2b0f3d }), 48);
+const towerCaps = instanced(new THREE.MeshBasicMaterial(), 48);
 
-let inputLeft = false;
-let inputRight = false;
+// ball
+const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 20), new THREE.MeshStandardMaterial({ map: ballTex, roughness: .35, metalness: .1, emissive: 0x401020 }));
+scene.add(ball);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: .55, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2;
+scene.add(shadow);
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xff6f8a, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+glow.scale.set(2.2, 2.2, 1);
+scene.add(glow);
 
-let lastTime = 0;
+// trail
+const TRAIL = 22;
+const trailPos = new Float32Array(TRAIL * 3);
+const trailCol = new Float32Array(TRAIL * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setAttribute("color", new THREE.BufferAttribute(trailCol, 3));
+const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: .4, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+trail.frustumCulled = false;
+scene.add(trail);
 
-const player = {
-    x: 0,
-    y: 0,
-    vx: 0,
-    width: 32,
-    height: 32,
-    tilt: 0
+// far floor grid
+const grid = new THREE.GridHelper(600, 50, 0xff5fa8, 0x7a2a7a);
+grid.material.transparent = true; grid.material.opacity = .55;
+scene.add(grid);
+
+/* ================= track generation ================= */
+let rows = [];            // contiguous rows, rows[0].i = first index kept
+let gen;                  // generator state
+function resetGen() {
+  gen = { idx: 0, cx: 0, curve: 0, curveT: 0, safe: 2, straight: 0, last: "" };
+  rows = [];
+}
+function difficulty(s) { return clamp(s / 5000, 0, 1); }
+
+function pushRow(r) {
+  r.i = gen.idx; r.s0 = gen.idx * L; r.cx = gen.cx;
+  r.lanes ??= FULL; r.obs ??= []; r.tint ??= 0; r.ramp ??= false; r.gate ??= false; r.gap ??= 0;
+  rows.push(r); gen.idx++;
+  // gentle meandering of the centre line
+  const d = difficulty(r.s0);
+  if (gen.straight > 0) { gen.straight--; gen.curveT = 0; gen.curve *= .7; }
+  else if (Math.random() < .07) gen.curveT = rand(-1, 1) * (.12 + .32 * d);
+  gen.curve += (gen.curveT - gen.curve) * .12;
+  gen.cx += gen.curve;
+}
+function block(lane, opts = {}) {
+  return Object.assign({ x: lx(lane), w: LW * .78, h: 1.1, d: .9, z: L / 2, amp: 0, freq: 0, ph: 0, kind: 0 }, opts);
+}
+function wanderSafe(prob) { if (Math.random() < prob) gen.safe = clamp(gen.safe + (Math.random() < .5 ? -1 : 1), 0, 4); }
+
+const SECTIONS = {
+  // open causeway with scattered blocks
+  plain(d) {
+    const n = irand(7, 11);
+    for (let k = 0; k < n; k++) {
+      const r = { tint: 0 };
+      if (k % 2 === 1 && Math.random() < .55 + d * .4) {
+        const prev = gen.safe; wanderSafe(.5);
+        const cnt = irand(1, d > .5 ? 3 : 2);
+        const free = [0, 1, 2, 3, 4].filter((l) => l !== gen.safe && l !== prev).sort(() => Math.random() - .5);
+        r.obs = free.slice(0, cnt).map((l) => block(l));
+      }
+      pushRow(r);
+    }
+  },
+  // narrow wandering bridge
+  bridge(d) {
+    const n = irand(9, 14), w = d < .35 ? 2 : (Math.random() < .5 ? 1 : 2);
+    let p = clamp(gen.safe, 0, LANES - w);
+    pushRow({ tint: 0 });
+    for (let k = 0; k < n; k++) {
+      let mask = ((1 << w) - 1) << p;
+      if (k > 1 && k < n - 2 && Math.random() < .3) {
+        const np = clamp(p + (Math.random() < .5 ? -1 : 1), 0, LANES - w);
+        if (np !== p) { mask |= ((1 << w) - 1) << np; p = np; } // overlap row for the shift
+      }
+      pushRow({ lanes: mask, tint: 1 });
+    }
+    gen.safe = p;
+  },
+  // ramp and a gap to fly over
+  gap(d) {
+    gen.straight = 8;
+    pushRow({ tint: 0 }); pushRow({ tint: 0 });
+    const n = irand(3, 3 + Math.round(d * 2));
+    pushRow({ ramp: true, tint: 1, gap: n });
+    for (let k = 0; k < n; k++) pushRow({ lanes: 0 });
+    const land = d > .6 && Math.random() < .5 ? 14 : FULL; // narrower landing later on
+    pushRow({ lanes: land, tint: 1 }); pushRow({ lanes: land, tint: 1 }); pushRow({ lanes: land, tint: 1 });
+    gen.safe = 2;
+    pushRow({ tint: 0 });
+  },
+  // blocks that sweep across the track
+  sliders(d) {
+    const n = irand(8, 12);
+    for (let k = 0; k < n; k++) {
+      const r = { tint: 3 };
+      if (k % 2 === 1) r.obs = [block(2, { kind: 1, w: LW * 1.15, amp: LW * 1.75, freq: rand(1.6, 2.4 + d * 1.6), ph: rand(0, 6.28) })];
+      pushRow(r);
+    }
+  },
+  // track splits around a void
+  split(d) {
+    pushRow({ tint: 0 });
+    const n = irand(8, 12);
+    let lastObs = -9;
+    for (let k = 0; k < n; k++) {
+      const r = { lanes: 0b11011, tint: 2 };
+      if (k - lastObs >= 3 && k > 0 && Math.random() < .5 + d * .4) {
+        lastObs = k;
+        const side = Math.random() < .5 ? [0, 1] : [3, 4];
+        r.obs = [block(side[irand(0, 1)])];
+        if (d > .5 && Math.random() < .5) r.obs.push(block(side[0] === 0 ? irand(3, 4) : irand(0, 1)));
+      }
+      pushRow(r);
+    }
+    pushRow({ tint: 0 });
+    gen.safe = Math.random() < .5 ? 1 : 3;
+  },
+  // walls with an opening, under an arch
+  gates(d) {
+    const cnt = irand(3, 5);
+    let q = gen.safe;
+    for (let g = 0; g < cnt; g++) {
+      pushRow({ tint: 3 }); pushRow({ tint: 3 });
+      q = clamp(q + irand(-2, 2), 0, 4);
+      const open = d < .4 ? [q, clamp(q + (q < 4 ? 1 : -1), 0, 4)] : [q];
+      const r = { tint: 3, gate: true, obs: [] };
+      for (let l = 0; l < LANES; l++) if (!open.includes(l)) r.obs.push(block(l, { kind: 2, h: 1.8, w: LW * .98, d: .5 }));
+      pushRow(r);
+    }
+    gen.safe = q;
+    pushRow({ tint: 3 });
+  },
+  // missing panels; a safe line always exists
+  holes(d) {
+    const n = irand(8, 12);
+    for (let k = 0; k < n; k++) {
+      const prev = gen.safe; wanderSafe(.35);
+      let mask = FULL;
+      const cand = [0, 1, 2, 3, 4].filter((l) => l !== gen.safe && l !== prev).sort(() => Math.random() - .5);
+      const h = irand(1, d > .5 ? 3 : 2);
+      for (let j = 0; j < h; j++) mask &= ~(1 << cand[j]);
+      pushRow({ lanes: k === 0 ? FULL : mask, tint: 0 });
+    }
+    pushRow({ tint: 0 });
+  },
 };
 
-const colors = {
-    road: "#101936",
-    road2: "#17244c",
-    cyan: "#55f7ff",
-    blue: "#2979ff",
-    purple: "#a83cff",
-    pink: "#ff38c7",
-    yellow: "#ffe45e"
+function genSection() {
+  const s = gen.idx * L, d = difficulty(s);
+  if (gen.idx === 0) { for (let k = 0; k < 14; k++) pushRow({ tint: 0 }); return; }
+  const pool = [["plain", 3], ["gates", 2], ["gap", 2], ["sliders", 1 + d], ["bridge", .6 + d * 2], ["split", .5 + d * 1.5], ["holes", .4 + d * 2]];
+  let tot = 0; for (const p of pool) if (p[0] !== gen.last) tot += p[1];
+  let r = Math.random() * tot, pick = "plain";
+  for (const p of pool) { if (p[0] === gen.last) continue; r -= p[1]; if (r <= 0) { pick = p[0]; break; } }
+  gen.last = pick;
+  SECTIONS[pick](d);
+  // breathing room between sections
+  pushRow({ tint: 0 });
+}
+
+function rowAt(s) {
+  const i = Math.floor(s / L) - rows[0].i;
+  return rows[clamp(i, 0, rows.length - 1)];
+}
+function cxAt(s) {
+  const i = Math.floor(s / L) - rows[0].i;
+  const a = rows[clamp(i, 0, rows.length - 1)], b = rows[clamp(i + 1, 0, rows.length - 1)];
+  return a.cx + (b.cx - a.cx) * ((s / L) - Math.floor(s / L));
+}
+function surfaceY(s) { return -s * SLOPE; }
+function laneSolid(row, relX, margin) {
+  for (let l = 0; l < LANES; l++) {
+    if (!(row.lanes & (1 << l))) continue;
+    if (Math.abs(relX - lx(l)) <= LW / 2 + margin) return true;
+  }
+  return false;
+}
+
+/* ================= building instances ================= */
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ");
+const P = new THREE.Vector3(), S = new THREE.Vector3();
+const tmpC = new THREE.Color();
+const PITCH = -Math.atan(SLOPE);
+const RAMP_PITCH = Math.atan((RAMP_H - SLOPE * L) / L);
+
+function setInst(mesh, idx, x, y, z, sx, sy, sz, pitch, yaw, col) {
+  E.set(pitch, yaw, 0); Q.setFromEuler(E);
+  P.set(x, y, z); S.set(sx, sy, sz);
+  M.compose(P, Q, S);
+  mesh.setMatrixAt(idx, M);
+  if (col) mesh.setColorAt(idx, col);
+}
+
+let staticDirty = true;
+function buildStatic() {
+  let nt = 0, nr = 0, nrl = 0, nd = 0;
+  for (let k = 0; k < rows.length - 1; k++) {
+    const r = rows[k], nx = rows[k + 1];
+    const sMid = r.s0 + L / 2, cxm = (r.cx + nx.cx) / 2;
+    const yaw = -Math.atan2(nx.cx - r.cx, L);
+    const ySurf = surfaceY(sMid);
+    const tint = TINTS[r.tint];
+    for (let l = 0; l < LANES; l++) {
+      if (!(r.lanes & (1 << l))) continue;
+      if (r.ramp) {
+        setInst(ramps, nr++, cxm + lx(l), ySurf + RAMP_H / 2 - THICK / 2, -sMid, LW - .06, THICK, Math.hypot(L, RAMP_H - SLOPE * L) - .05, RAMP_PITCH, yaw);
+      } else {
+        setInst(tiles, nt++, cxm + lx(l), ySurf - THICK / 2, -sMid, LW - .08, THICK, L - .1, PITCH, yaw, tint);
+      }
+    }
+    if (!r.ramp && r.lanes) {
+      // rails along the outer edge of every run of panels
+      tmpC.copy(tint).lerp(new THREE.Color(1, 1, 1), .55);
+      let l = 0;
+      while (l < LANES) {
+        if (!(r.lanes & (1 << l))) { l++; continue; }
+        let e = l; while (e + 1 < LANES && (r.lanes & (1 << (e + 1)))) e++;
+        setInst(rails, nrl++, cxm + lx(l) - LW / 2 + .02, ySurf + .07, -sMid, .09, .14, L, PITCH, yaw, tmpC);
+        setInst(rails, nrl++, cxm + lx(e) + LW / 2 - .02, ySurf + .07, -sMid, .09, .14, L, PITCH, yaw, tmpC);
+        l = e + 1;
+      }
+    }
+    if (r.gate) {
+      const zc = -(r.s0 + L / 2), yb = surfaceY(r.s0 + L / 2);
+      const half = LW * 2.5 + .35;
+      tmpC.set("#fff3e6");
+      setInst(deco, nd++, cxm, yb + 2.75, zc, half * 2 + .3, .28, .4, 0, yaw, tmpC);
+      tmpC.set("#6fb6ff");
+      setInst(deco, nd++, cxm - half, yb + 1.3, zc, .26, 2.9, .4, 0, yaw, tmpC);
+      setInst(deco, nd++, cxm + half, yb + 1.3, zc, .26, 2.9, .4, 0, yaw, tmpC);
+    }
+  }
+  tiles.count = nt; ramps.count = nr; rails.count = nrl; deco.count = nd;
+  for (const m of [tiles, ramps, rails, deco]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  staticDirty = false;
+}
+
+function obsWorldX(row, o, t) {
+  return o.x + (o.amp ? Math.sin(t * o.freq + o.ph) * o.amp : 0);
+}
+function buildObstacles(t) {
+  let n = 0;
+  for (let k = 0; k < rows.length - 1; k++) {
+    const r = rows[k];
+    if (!r.obs.length) continue;
+    const nx = rows[k + 1];
+    const yaw = -Math.atan2(nx.cx - r.cx, L);
+    for (const o of r.obs) {
+      const s = r.s0 + o.z, cx = r.cx + (nx.cx - r.cx) * (o.z / L);
+      setInst(obs, n++, cx + obsWorldX(r, o, t), surfaceY(s) + o.h / 2, -s, o.w, o.h, o.d, 0, yaw, OBS_COL[o.kind]);
+    }
+  }
+  obs.count = n;
+  obs.instanceMatrix.needsUpdate = true;
+  if (obs.instanceColor) obs.instanceColor.needsUpdate = true;
+}
+
+/* ---------- light towers in the void (recycled scenery) ---------- */
+const towerData = [];
+function initTowers(s0) {
+  towerData.length = 0;
+  for (let i = 0; i < 48; i++) towerData.push(newTower(s0 + i * 6 - 20));
+}
+function newTower(s) {
+  const side = Math.random() < .5 ? -1 : 1;
+  return { s, off: side * rand(16, 70), h: rand(10, 42), w: rand(1.2, 3.2), c: Math.random() < .5 ? 0 : 2 };
+}
+function updateTowers(sBall) {
+  for (let i = 0; i < towerData.length; i++) {
+    let t = towerData[i];
+    if (t.s < sBall - 15) { t = towerData[i] = newTower(t.s + 48 * 6); }
+    const base = surfaceY(t.s) - 34, cx = cxAt(Math.min(t.s, rows[rows.length - 1].s0));
+    setInst(towers, i, cx + t.off, base + t.h / 2, -t.s, t.w, t.h, t.w, 0, 0);
+    setInst(towerCaps, i, cx + t.off, base + t.h + .25, -t.s, t.w + .2, .5, t.w + .2, 0, 0, TINTS[t.c]);
+  }
+  towers.count = towerCaps.count = towerData.length;
+  towers.instanceMatrix.needsUpdate = towerCaps.instanceMatrix.needsUpdate = true;
+  towerCaps.instanceColor.needsUpdate = true;
+}
+
+/* ================= game state ================= */
+const st = {
+  mode: "title", paused: false, t: 0,
+  s: 0, x: 0, vx: 0, h: 0, vh: 0, air: false, onRamp: false, launchGap: 0, g: GRAV, fallen: false,
+  speed: 0, topSpeed: 0, dieT: 0, cause: "", rollA: 0, squash: 0, milestone: 500, shake: 0,
 };
+const input = { kl: false, kr: false, ptr: new Map() };
+const camState = { x: 0, y: 4, z: 8, lx: 0, ly: 0, lz: 0, roll: 0 };
+const shardData = [];
 
-/* =========================================================
-   RESIZE
-   ========================================================= */
+function baseSpeed(s) { return 15 + 21 * (1 - Math.exp(-s / 1700)); }
 
-function resize() {
-
-    W = window.innerWidth;
-    H = window.innerHeight;
-
-    DPR = Math.min(
-        window.devicePixelRatio || 1,
-        2
-    );
-
-    canvas.width = Math.floor(W * DPR);
-    canvas.height = Math.floor(H * DPR);
-
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
-
-    ctx.setTransform(
-        DPR,
-        0,
-        0,
-        DPR,
-        0,
-        0
-    );
-
-    if (!running) {
-        createRoad();
-        resetPlayer();
-    }
+function resetRun() {
+  resetGen();
+  while (rows.length === 0 || rows[rows.length - 1].s0 < VIEW_AHEAD) genSection();
+  Object.assign(st, { t: 0, s: 6, x: 0, vx: 0, h: 0, vh: 0, g: GRAV, air: false, onRamp: false, fallen: false, speed: baseSpeed(0), topSpeed: 0, dieT: 0, rollA: 0, squash: 0, milestone: 500, shake: 0 });
+  st.x = cxAt(st.s);
+  shardData.length = 0; shards.count = 0;
+  for (let i = 0; i < TRAIL; i++) { trailPos[i * 3] = st.x; trailPos[i * 3 + 1] = surfaceY(st.s) + R; trailPos[i * 3 + 2] = -st.s; }
+  initTowers(st.s);
+  staticDirty = true;
+  ball.visible = glow.visible = true;
+  snapCamera();
 }
 
-window.addEventListener(
-    "resize",
-    resize
-);
-
-/* =========================================================
-   HELPERS
-   ========================================================= */
-
-function random(min, max) {
-    return Math.random() *
-        (max - min) + min;
+function ensureRows() {
+  let changed = false;
+  while (rows[rows.length - 1].s0 < st.s + VIEW_AHEAD) { genSection(); changed = true; }
+  while (rows.length > 2 && rows[1].s0 + L < st.s - 12) { rows.shift(); changed = true; }
+  if (changed) staticDirty = true;
 }
 
-function clamp(value, min, max) {
-    return Math.max(
-        min,
-        Math.min(max, value)
-    );
+/* ================= update ================= */
+function steerInput() {
+  let dir = 0;
+  if (input.kl) dir -= 1;
+  if (input.kr) dir += 1;
+  let pl = false, pr = false;
+  const mid = stage.clientWidth / 2;
+  for (const px of input.ptr.values()) { if (px < mid) pl = true; else pr = true; }
+  if (pl) dir -= 1;
+  if (pr) dir += 1;
+  $("tl").classList.toggle("on", pl); $("tr").classList.toggle("on", pr);
+  return clamp(dir, -1, 1);
 }
-
-function distance2(a, b) {
-
-    const dx =
-        a.x - b.x;
-
-    const dy =
-        a.y - b.y;
-
-    return dx * dx + dy * dy;
-}
-
-function roundedRect(
-    x,
-    y,
-    w,
-    h,
-    r
-) {
-
-    r = Math.min(
-        r,
-        w / 2,
-        h / 2
-    );
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        x + r,
-        y
-    );
-
-    ctx.arcTo(
-        x + w,
-        y,
-        x + w,
-        y + h,
-        r
-    );
-
-    ctx.arcTo(
-        x + w,
-        y + h,
-        x,
-        y + h,
-        r
-    );
-
-    ctx.arcTo(
-        x,
-        y + h,
-        x,
-        y,
-        r
-    );
-
-    ctx.arcTo(
-        x,
-        y,
-        x + w,
-        y,
-        r
-    );
-
-    ctx.closePath();
-}
-
-/* =========================================================
-   ROAD
-   ========================================================= */
-
-function createRoad() {
-
-    road = [];
-
-    let center =
-        W / 2;
-
-    const segments =
-        Math.ceil(H / 45) + 15;
-
-    for (
-        let i = 0;
-        i < segments;
-        i++
-    ) {
-
-        if (i > 0) {
-
-            center +=
-                random(-55, 55);
-
-            center =
-                clamp(
-                    center,
-                    W * .25,
-                    W * .75
-                );
-        }
-
-        road.push({
-            y: H - i * 45,
-            center: center,
-            width: Math.max(
-                150,
-                W * .42 - i * 1.2
-            )
-        });
-    }
-}
-
-function roadAt(y) {
-
-    if (!road.length) {
-        createRoad();
-    }
-
-    const index =
-        Math.floor(
-            (H - y) / 45
-        );
-
-    if (index < 0) {
-        return road[0];
-    }
-
-    if (
-        index >=
-        road.length - 1
-    ) {
-        return road[
-            road.length - 1
-        ];
-    }
-
-    const a =
-        road[index];
-
-    const b =
-        road[index + 1];
-
-    const t =
-        ((H - y) / 45) -
-        index;
-
-    return {
-        center:
-            a.center +
-            (b.center -
-             a.center) * t,
-
-        width:
-            a.width +
-            (b.width -
-             a.width) * t
-    };
-}
-
-/* =========================================================
-   PLAYER
-   ========================================================= */
-
-function resetPlayer() {
-
-    const r =
-        roadAt(H - 130);
-
-    player.x =
-        r.center;
-
-    player.y =
-        H - 130;
-
-    player.vx = 0;
-    player.tilt = 0;
-}
-
-function drawPlayer() {
-
-    ctx.save();
-
-    ctx.translate(
-        player.x,
-        player.y
-    );
-
-    ctx.rotate(
-        player.tilt
-    );
-
-    ctx.shadowColor =
-        colors.cyan;
-
-    ctx.shadowBlur = 25;
-
-    const gradient =
-        ctx.createLinearGradient(
-            -20,
-            -20,
-            20,
-            20
-        );
-
-    gradient.addColorStop(
-        0,
-        "#ffffff"
-    );
-
-    gradient.addColorStop(
-        .35,
-        colors.cyan
-    );
-
-    gradient.addColorStop(
-        1,
-        colors.blue
-    );
-
-    ctx.fillStyle =
-        gradient;
-
-    roundedRect(
-        -16,
-        -16,
-        32,
-        32,
-        9
-    );
-
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle =
-        "#ffffff";
-
-    roundedRect(
-        -7,
-        -6,
-        14,
-        8,
-        4
-    );
-
-    ctx.fill();
-
-    ctx.restore();
-}
-
-/* =========================================================
-   OBJECTS
-   ========================================================= */
-
-function spawnObstacle() {
-
-    const y = -80;
-    const r = roadAt(y);
-
-    const x =
-        r.center +
-        random(
-            -r.width / 2 + 25,
-            r.width / 2 - 25
-        );
-
-    objects.push({
-        type: "obstacle",
-        x: x,
-        y: y,
-        size: random(24, 38),
-        rotation: random(
-            0,
-            Math.PI
-        ),
-        rotSpeed: random(
-            -.04,
-            .04
-        )
-    });
-}
-
-function spawnCoin() {
-
-    const y = -50;
-    const r = roadAt(y);
-
-    const x =
-        r.center +
-        random(
-            -r.width / 2 + 20,
-            r.width / 2 - 20
-        );
-
-    objects.push({
-        type: "coin",
-        x: x,
-        y: y,
-        size: 10,
-        phase: random(
-            0,
-            Math.PI * 2
-        )
-    });
-}
-
-/* =========================================================
-   PARTICLES
-   ========================================================= */
-
-function makeParticles(
-    x,
-    y,
-    color,
-    amount
-) {
-
-    for (
-        let i = 0;
-        i < amount;
-        i++
-    ) {
-
-        particles.push({
-            x: x,
-            y: y,
-            vx: random(-3, 3),
-            vy: random(-3, 3),
-            life: random(20, 45),
-            maxLife: 45,
-            color: color
-        });
-    }
-}
-
-function updateParticles() {
-
-    for (
-        let i = particles.length - 1;
-        i >= 0;
-        i--
-    ) {
-
-        const p =
-            particles[i];
-
-        p.x += p.vx;
-        p.y += p.vy;
-
-        p.vy += .04;
-
-        p.life--;
-
-        if (p.life <= 0) {
-            particles.splice(i, 1);
-        }
-    }
-}
-
-function drawParticles() {
-
-    for (const p of particles) {
-
-        ctx.globalAlpha =
-            p.life /
-            p.maxLife;
-
-        ctx.fillStyle =
-            p.color;
-
-        ctx.beginPath();
-
-        ctx.arc(
-            p.x,
-            p.y,
-            3,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-    }
-
-    ctx.globalAlpha = 1;
-}
-
-/* =========================================================
-   BACKGROUND
-   ========================================================= */
-
-function drawBackground(time) {
-
-    const gradient =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            H
-        );
-
-    gradient.addColorStop(
-        0,
-        "#050817"
-    );
-
-    gradient.addColorStop(
-        .55,
-        "#090d27"
-    );
-
-    gradient.addColorStop(
-        1,
-        "#11194a"
-    );
-
-    ctx.fillStyle =
-        gradient;
-
-    ctx.fillRect(
-        0,
-        0,
-        W,
-        H
-    );
-
-    ctx.globalAlpha = .5;
-
-    for (
-        let i = 0;
-        i < 50;
-        i++
-    ) {
-
-        const x =
-            (i * 97) % W;
-
-        const y =
-            (
-                i * 53 +
-                time * .015 *
-                (i % 3 + 1)
-            ) % H;
-
-        ctx.fillStyle =
-            i % 2
-                ? colors.cyan
-                : colors.purple;
-
-        ctx.fillRect(
-            x,
-            y,
-            2,
-            2
-        );
-    }
-
-    ctx.globalAlpha = 1;
-}
-
-/* =========================================================
-   ROAD DRAWING
-   ========================================================= */
-
-function drawRoad() {
-
-    for (
-        let i = 0;
-        i < road.length - 1;
-        i++
-    ) {
-
-        const a = road[i];
-        const b = road[i + 1];
-
-        const ax1 =
-            a.center -
-            a.width / 2;
-
-        const ax2 =
-            a.center +
-            a.width / 2;
-
-        const bx1 =
-            b.center -
-            b.width / 2;
-
-        const bx2 =
-            b.center +
-            b.width / 2;
-
-        ctx.fillStyle =
-            i % 2
-                ? colors.road
-                : colors.road2;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            ax1,
-            a.y
-        );
-
-        ctx.lineTo(
-            ax2,
-            a.y
-        );
-
-        ctx.lineTo(
-            bx2,
-            b.y
-        );
-
-        ctx.lineTo(
-            bx1,
-            b.y
-        );
-
-        ctx.closePath();
-
-        ctx.fill();
-
-        ctx.strokeStyle =
-            "rgba(55,235,255,.7)";
-
-        ctx.lineWidth = 2;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            ax1,
-            a.y
-        );
-
-        ctx.lineTo(
-            bx1,
-            b.y
-        );
-
-        ctx.stroke();
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            ax2,
-            a.y
-        );
-
-        ctx.lineTo(
-            bx2,
-            b.y
-        );
-
-        ctx.stroke();
-    }
-}
-
-/* =========================================================
-   OBSTACLE
-   ========================================================= */
-
-function drawObstacle(o) {
-
-    ctx.save();
-
-    ctx.translate(
-        o.x,
-        o.y
-    );
-
-    ctx.rotate(
-        o.rotation
-    );
-
-    ctx.shadowColor =
-        colors.pink;
-
-    ctx.shadowBlur = 18;
-
-    const gradient =
-        ctx.createLinearGradient(
-            -o.size,
-            -o.size,
-            o.size,
-            o.size
-        );
-
-    gradient.addColorStop(
-        0,
-        "#ff7df0"
-    );
-
-    gradient.addColorStop(
-        .5,
-        colors.pink
-    );
-
-    gradient.addColorStop(
-        1,
-        "#7a18ff"
-    );
-
-    ctx.fillStyle =
-        gradient;
-
-    roundedRect(
-        -o.size / 2,
-        -o.size / 2,
-        o.size,
-        o.size,
-        6
-    );
-
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-
-    ctx.strokeStyle =
-        "#ffffff";
-
-    ctx.globalAlpha = .5;
-
-    ctx.stroke();
-
-    ctx.restore();
-}
-
-/* =========================================================
-   COIN
-   ========================================================= */
-
-function drawCoin(o) {
-
-    const pulse =
-        Math.sin(
-            performance.now() * .006 +
-            o.phase
-        ) * 2;
-
-    ctx.save();
-
-    ctx.translate(
-        o.x,
-        o.y
-    );
-
-    ctx.shadowColor =
-        colors.yellow;
-
-    ctx.shadowBlur = 18;
-
-    ctx.fillStyle =
-        colors.yellow;
-
-    ctx.beginPath();
-
-    ctx.arc(
-        0,
-        0,
-        o.size + pulse,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.fillStyle =
-        "#fff9ae";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        -2,
-        -2,
-        o.size * .4,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.restore();
-}
-
-/* =========================================================
-   UPDATE
-   ========================================================= */
 
 function update(dt) {
+  st.t += dt;
+  if (st.mode === "title") { st.rollA += dt * 2; return; }
+  if (st.mode === "over") { updateShards(dt); return; }
 
-    if (!running || paused) {
-        return;
+  if (st.mode === "dying") {
+    st.dieT += dt;
+    updateShards(dt);
+    if (st.cause === "fall") {
+      st.s += st.speed * dt * .8; st.x += st.vx * dt;
+      st.vh -= GRAV * dt; st.h += st.vh * dt;
     }
+    if (st.dieT > (st.cause === "fall" ? 1.1 : 1.0)) showOver();
+    return;
+  }
 
-    difficulty +=
-        dt * .000008;
+  // --- speed ramps gradually with distance ---
+  st.speed = baseSpeed(st.s);
+  st.topSpeed = Math.max(st.topSpeed, st.speed);
+  const prevS = st.s;
+  st.s += st.speed * dt;
 
-    speed +=
-        dt * .00025;
+  // --- steering with a little inertia ---
+  const dir = steerInput();
+  const maxV = 7.2 + st.speed * .12;
+  st.vx += (dir * maxV - st.vx) * Math.min(1, dt * (dir ? 11 : 16));
+  st.x += st.vx * dt;
 
-    speed =
-        Math.min(
-            speed,
-            17
-        );
+  ensureRows();
+  const row = rowAt(st.s);
+  const relX = st.x - cxAt(st.s);
+  const solid = laneSolid(row, relX, .1);
 
-    distance +=
-        speed *
-        dt *
-        .04;
-
-    score =
-        Math.floor(distance);
-
-    scoreEl.textContent =
-        score;
-
-    /* Controls */
-
-    if (inputLeft) {
-        player.vx -= .85;
+  // --- vertical: ramps, jumps, falling ---
+  const prevH = st.h;
+  if (!st.air) {
+    if (row.ramp && solid) {
+      st.onRamp = true; st.launchGap = row.gap;
+      st.h = RAMP_H * ((st.s - row.s0) / L);
+    } else if (st.onRamp) {
+      // left the ramp: launch with exactly enough lift to clear the gap
+      st.onRamp = false; st.air = true;
+      const target = (Math.floor(prevS / L) + 1 + st.launchGap) * L + L * 1.2;
+      const tFly = Math.max(.25, (target - st.s) / st.speed);
+      st.h = Math.max(st.h, RAMP_H);
+      st.g = JUMP_G;
+      st.vh = (st.g * tFly * tFly / 2 - st.h) / tFly;
+      sfx.jump();
+    } else if (!solid) {
+      st.air = true; st.vh = 0; st.g = GRAV;
+    } else st.h = 0;
+  }
+  if (st.air) {
+    st.vh -= st.g * dt;
+    st.h += st.vh * dt;
+    if (st.h <= 0 && prevH >= -0.05 && st.vh < 0) {
+      if (solid && !st.fallen) {
+        st.squash = Math.min(1, -st.vh / 14); st.h = 0; st.vh = 0; st.air = false;
+        sfx.land(st.squash);
+      } else st.fallen = true;
     }
+    if (st.h < -0.6) { st.fallen = true; }
+    if (st.h < -1.4) return die("fall");
+  }
 
-    if (inputRight) {
-        player.vx += .85;
+  // --- block collisions (current and neighbouring rows) ---
+  const i0 = Math.floor(st.s / L) - rows[0].i;
+  for (let k = Math.max(0, i0 - 1); k <= Math.min(rows.length - 2, i0 + 1); k++) {
+    const r = rows[k];
+    for (const o of r.obs) {
+      const oz = r.s0 + o.z;
+      if (Math.abs(st.s - oz) > o.d / 2 + R * .75) continue;
+      const ox = cxAt(oz) + obsWorldX(r, o, st.t);
+      if (Math.abs(st.x - ox) > o.w / 2 + R * .7) continue;
+      if (st.h > o.h - .05) continue;
+      return die("block");
     }
+  }
 
-    if (
-        !inputLeft &&
-        !inputRight
-    ) {
-        player.vx *= .88;
-    }
+  st.rollA += (st.s - prevS) / R;
+  st.squash = Math.max(0, st.squash - dt * 4);
 
-    player.vx =
-        clamp(
-            player.vx,
-            -8,
-            8
-        );
-
-    player.x +=
-        player.vx *
-        (dt / 16.67);
-
-    player.tilt =
-        player.vx * .055;
-
-    /* Road boundaries */
-
-    const r =
-        roadAt(player.y);
-
-    const leftEdge =
-        r.center -
-        r.width / 2 +
-        18;
-
-    const rightEdge =
-        r.center +
-        r.width / 2 -
-        18;
-
-    if (
-        player.x <
-        leftEdge
-    ) {
-
-        player.x =
-            leftEdge;
-
-        player.vx *= -.25;
-    }
-
-    if (
-        player.x >
-        rightEdge
-    ) {
-
-        player.x =
-            rightEdge;
-
-        player.vx *= -.25;
-    }
-
-    /* Move road */
-
-    for (const segment of road) {
-
-        segment.y +=
-            speed *
-            dt *
-            .035;
-    }
-
-    while (
-        road[road.length - 1].y >
-        -100
-    ) {
-
-        const last =
-            road[road.length - 1];
-
-        let center =
-            last.center +
-            random(-55, 55);
-
-        center =
-            clamp(
-                center,
-                W * .25,
-                W * .75
-            );
-
-        road.push({
-            y: last.y - 45,
-            center: center,
-            width: Math.max(
-                150,
-                W * .42 -
-                road.length * 1.2
-            )
-        });
-    }
-
-    while (
-        road[0].y >
-        H + 100
-    ) {
-        road.shift();
-    }
-
-    /* Obstacles */
-
-    spawnTimer -= dt;
-
-    const spawnRate =
-        Math.max(
-            300,
-            850 -
-            difficulty * 220
-        );
-
-    if (
-        spawnTimer <= 0
-    ) {
-
-        spawnObstacle();
-
-        spawnTimer =
-            spawnRate;
-
-        if (
-            Math.random() <
-            .22
-        ) {
-            spawnObstacle();
-        }
-    }
-
-    /* Coins */
-
-    coinTimer -= dt;
-
-    if (
-        coinTimer <= 0
-    ) {
-
-        spawnCoin();
-
-        coinTimer =
-            random(
-                500,
-                900
-            );
-    }
-
-    /* Objects */
-
-    for (
-        let i = objects.length - 1;
-        i >= 0;
-        i--
-    ) {
-
-        const o =
-            objects[i];
-
-        o.y +=
-            speed *
-            dt *
-            .035;
-
-        if (
-            o.type ===
-            "obstacle"
-        ) {
-            o.rotation +=
-                o.rotSpeed;
-        }
-
-        const hitDistance =
-            o.type === "coin"
-                ? 27
-                : 28 +
-                  o.size * .2;
-
-        if (
-            distance2(
-                player,
-                o
-            ) <
-            hitDistance *
-            hitDistance
-        ) {
-
-            if (
-                o.type ===
-                "coin"
-            ) {
-
-                score += 25;
-                distance += 25;
-
-                scoreEl.textContent =
-                    score;
-
-                makeParticles(
-                    o.x,
-                    o.y,
-                    colors.yellow,
-                    18
-                );
-
-                objects.splice(
-                    i,
-                    1
-                );
-
-                continue;
-            }
-
-            endGame();
-
-            return;
-        }
-
-        if (
-            o.y >
-            H + 100
-        ) {
-
-            objects.splice(
-                i,
-                1
-            );
-        }
-    }
-
-    updateParticles();
+  // milestones
+  if (st.s >= st.milestone) { toast(st.milestone + " m"); sfx.chime(); st.milestone += 500; }
+  sfx.roll(st.air ? 0 : st.speed);
 }
 
-/* =========================================================
-   DRAW
-   ========================================================= */
-
-function draw(time) {
-
-    drawBackground(time);
-
-    drawRoad();
-
-    for (const o of objects) {
-
-        if (
-            o.type ===
-            "obstacle"
-        ) {
-            drawObstacle(o);
-        } else {
-            drawCoin(o);
-        }
-    }
-
-    drawParticles();
-
-    drawPlayer();
-
-    if (
-        paused &&
-        running
-    ) {
-
-        ctx.fillStyle =
-            "rgba(0,0,0,.4)";
-
-        ctx.fillRect(
-            0,
-            0,
-            W,
-            H
-        );
-
-        ctx.fillStyle =
-            "#ffffff";
-
-        ctx.textAlign =
-            "center";
-
-        ctx.font =
-            "800 42px Arial";
-
-        ctx.fillText(
-            "PAUSED",
-            W / 2,
-            H / 2
-        );
-    }
+function die(cause) {
+  st.mode = "dying"; st.cause = cause; st.dieT = 0; st.final = Math.floor(st.s);
+  $("dist").innerHTML = st.final + "<small>m</small>";
+  sfx.roll(0);
+  if (cause === "block") {
+    ball.visible = glow.visible = false;
+    spawnShards();
+    sfx.crash();
+    if (!reduceMotion) { st.shake = .6; flash(.75); }
+  } else {
+    sfx.fall();
+  }
 }
 
-/* =========================================================
-   GAME LOOP
-   ========================================================= */
-
-function gameLoop(time) {
-
-    if (!lastTime) {
-        lastTime = time;
-    }
-
-    const dt =
-        Math.min(
-            40,
-            time - lastTime
-        );
-
-    lastTime = time;
-
-    update(dt);
-    draw(time);
-
-    requestAnimationFrame(
-        gameLoop
-    );
+function spawnShards() {
+  const by = surfaceY(st.s) + st.h + R;
+  for (let i = 0; i < 36; i++) {
+    shardData.push({
+      x: st.x, y: by, z: -st.s,
+      vx: rand(-6, 6), vy: rand(3, 12), vz: rand(-4, 8) - st.speed * .15,
+      rx: rand(0, 6), ry: rand(0, 6), sz: rand(.1, .28), life: rand(.9, 1.6),
+      c: i % 3 === 0 ? new THREE.Color("#2fe6c8") : i % 3 === 1 ? new THREE.Color("#ff4f6d") : new THREE.Color("#fff3e6"),
+    });
+  }
+}
+function updateShards(dt) {
+  let n = 0;
+  for (const p of shardData) {
+    if (p.life <= 0) continue;
+    p.life -= dt; p.vy -= GRAV * .6 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += dt * 7; p.ry += dt * 5;
+    const sc = p.sz * clamp(p.life, 0, 1);
+    setInst(shards, n++, p.x, p.y, p.z, sc, sc, sc, p.rx, p.ry, p.c);
+  }
+  shards.count = n;
+  shards.instanceMatrix.needsUpdate = true;
+  if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
 }
 
-/* =========================================================
-   START GAME
-   ========================================================= */
+/* ================= render ================= */
+function snapCamera() {
+  const gy = surfaceY(st.s);
+  Object.assign(camState, { x: st.x, y: gy + CAM_H, z: -st.s + CAM_D, lx: st.x, ly: gy + .2 - 8 * SLOPE, lz: -st.s - 8, roll: 0 });
+}
+function render(dt) {
+  if (staticDirty) buildStatic();
+  buildObstacles(st.t);
+  updateTowers(st.s);
 
-function startGame(e) {
+  // ball
+  const gy = surfaceY(st.s);
+  const by = gy + st.h + R;
+  const sq = st.squash;
+  ball.position.set(st.x, by - sq * .1, -st.s);
+  ball.scale.set(1 + sq * .22, 1 - sq * .28, 1 + sq * .22);
+  ball.rotation.set(-st.rollA, 0, -st.vx * .04);
+  glow.position.copy(ball.position);
 
-    if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-    }
+  // shadow sits on the panels while they are under the ball
+  if (st.mode !== "title") {
+    const row = rowAt(st.s);
+    const solid = laneSolid(row, st.x - cxAt(st.s), .1);
+    shadow.visible = ball.visible && solid && st.h > -.2;
+    const sh = row.ramp ? RAMP_H * ((st.s - row.s0) / L) : 0;
+    shadow.position.set(st.x, gy + sh + .02, -st.s);
+    const k = clamp(1 - (st.h - sh) / 6, .3, 1);
+    shadow.scale.setScalar(k); shadow.material.opacity = .55 * k;
+  } else { shadow.visible = true; shadow.position.set(st.x, gy + .02, -st.s); }
 
-    running = true;
-    paused = false;
+  // trail: shift history
+  if (st.mode === "play" || st.mode === "title") {
+    trailPos.copyWithin(3, 0, (TRAIL - 1) * 3);
+    trailPos[0] = st.x; trailPos[1] = by - R * .3; trailPos[2] = -st.s + .3;
+  }
+  for (let i = 0; i < TRAIL; i++) {
+    const f = (1 - i / TRAIL) * (ball.visible ? .9 : 0);
+    trailCol[i * 3] = 1 * f; trailCol[i * 3 + 1] = .42 * f; trailCol[i * 3 + 2] = .55 * f;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.attributes.color.needsUpdate = true;
 
-    score = 0;
-    distance = 0;
-    speed = 7;
-    difficulty = 0;
+  // camera: smooth follow, lags slightly on x, holds height when falling
+  const k = 1 - Math.exp(-dt * 7);
+  const camGround = gy + (st.fallen ? 0 : Math.max(0, st.h) * .45);
+  const sTarget = st.s;
+  camState.x += (st.x - camState.x) * k * .8;
+  camState.y += (camGround + CAM_H - camState.y) * k;
+  camState.z = -sTarget + CAM_D;
+  camState.lx += (st.x + st.vx * .15 - camState.lx) * k;
+  camState.ly += (surfaceY(st.s + 8) + .2 + Math.max(0, st.h) * .3 - camState.ly) * k;
+  camState.lz = -st.s - 8;
+  camState.roll += (-st.vx * .006 - camState.roll) * k;
+  let shx = 0, shy = 0;
+  if (st.shake > 0) { st.shake = Math.max(0, st.shake - dt * 1.2); shx = rand(-1, 1) * st.shake * .5; shy = rand(-1, 1) * st.shake * .5; }
+  if (st.mode === "title") { camState.x = st.x + Math.sin(st.t * .4) * 1.2; }
+  camera.position.set(camState.x + shx, camState.y + shy, camState.z);
+  camera.lookAt(camState.lx, camState.ly, camState.lz);
+  camera.rotateZ(camState.roll);
 
-    spawnTimer = 600;
-    coinTimer = 400;
+  // floor grid follows in 12-unit steps so the lines scroll by
+  grid.position.set(Math.round(st.x / 12) * 12, gy - 34, Math.round(-st.s / 12) * 12 - 120);
 
-    objects = [];
-    particles = [];
-
-    /*
-       BEST is intentionally NOT saved.
-       It only lasts until the page is refreshed.
-    */
-
-    best = 0;
-
-    scoreEl.textContent = "0";
-    bestEl.textContent = "0";
-
-    createRoad();
-    resetPlayer();
-
-    centerMessage.classList.add(
-        "hidden"
-    );
-
-    pauseButton.textContent =
-        "Ⅱ";
+  renderer.render(scene, camera);
 }
 
-/*
-   Use both click and pointerup.
-   This makes the button reliable on:
-   - Chrome
-   - Chromebook
-   - Windows
-   - Mac
-   - iPad
-   - iPhone
-*/
-
-startButton.addEventListener(
-    "click",
-    startGame
-);
-
-startButton.addEventListener(
-    "pointerup",
-    function(e) {
-
-        if (
-            e.pointerType ===
-            "touch"
-        ) {
-            startGame(e);
-        }
-    }
-);
-
-/* =========================================================
-   GAME OVER
-   ========================================================= */
-
-function endGame() {
-
-    running = false;
-
-    makeParticles(
-        player.x,
-        player.y,
-        colors.cyan,
-        35
-    );
-
-    if (score > best) {
-
-        best = score;
-
-        bestEl.textContent =
-            best;
-    }
-
-    centerMessage.classList.remove(
-        "hidden"
-    );
-
-    message.innerHTML =
-        "Run over! You scored <b>" +
-        score +
-        "</b>.<br>" +
-        "Best score: <b>" +
-        best +
-        "</b>";
-
-    startButton.textContent =
-        "PLAY AGAIN";
+/* ================= sky backdrop (2D canvas, redrawn on resize) ================= */
+const sky = $("sky"), sg = sky.getContext("2d");
+function drawSky(w, h, dpr, horizon) {
+  sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+  sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hy = h * horizon;
+  let g = sg.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, "#12061f"); g.addColorStop(.55, "#3a0f45"); g.addColorStop(1, "#8a2a5e");
+  sg.fillStyle = g; sg.fillRect(0, 0, w, hy + 1);
+  // stars
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  sg.fillStyle = "#fff3e6";
+  for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * hy * .75; sg.globalAlpha = .25 + rnd() * .6; sg.fillRect(x, y, rnd() < .15 ? 2 : 1, rnd() < .15 ? 2 : 1); }
+  sg.globalAlpha = 1;
+  // setting sun with cut bands
+  const sr = Math.min(w * .22, h * .26), sx = w * .5;
+  sg.save();
+  sg.beginPath(); sg.rect(0, 0, w, hy); sg.clip();
+  g = sg.createLinearGradient(0, hy - sr, 0, hy);
+  g.addColorStop(0, "#ffd36b"); g.addColorStop(.6, "#ff7a59"); g.addColorStop(1, "#ff3f7a");
+  sg.fillStyle = g;
+  sg.beginPath(); sg.arc(sx, hy + sr * .15, sr, 0, Math.PI * 2); sg.fill();
+  // cut bands: repaint sky colour inside the disc only
+  sg.beginPath(); sg.arc(sx, hy + sr * .15, sr + 1, 0, Math.PI * 2); sg.clip();
+  const bg = sg.createLinearGradient(0, 0, 0, hy);
+  bg.addColorStop(0, "#12061f"); bg.addColorStop(.55, "#3a0f45"); bg.addColorStop(1, "#8a2a5e");
+  sg.fillStyle = bg;
+  for (let i = 0; i < 7; i++) { const yy = hy - sr * .08 - i * sr * .13; sg.fillRect(sx - sr - 2, yy, sr * 2 + 4, Math.max(1.5, sr * .045 * (7 - i) / 4)); }
+  sg.restore();
+  // jagged ridges on the horizon
+  const ridge = (amp, col, step, off) => {
+    sg.fillStyle = col; sg.beginPath(); sg.moveTo(0, hy);
+    let s2 = off;
+    for (let x = 0; x <= w + step; x += step) { s2 = (s2 * 16807) % 2147483647; sg.lineTo(x, hy - (s2 / 2147483647) * amp); }
+    sg.lineTo(w, hy + 2); sg.lineTo(0, hy + 2); sg.fill();
+  };
+  ridge(h * .05, "#4b1550", 22, 31); ridge(h * .028, "#2e0c3a", 15, 77);
+  // haze below horizon blends into fog colour, then deepens into the abyss
+  g = sg.createLinearGradient(0, hy, 0, h);
+  g.addColorStop(0, "#" + FOG.getHexString()); g.addColorStop(.35, "#250a33"); g.addColorStop(1, "#0d0416");
+  sg.fillStyle = g; sg.fillRect(0, hy, w, h - hy);
 }
 
-/* =========================================================
-   PAUSE
-   ========================================================= */
+/* ================= resize ================= */
+function resize() {
+  const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight;
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(w, h, false);
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // keep the track width visible on narrow portrait screens
+  const hfov = 74 * Math.PI / 180;
+  camera.fov = aspect < 1.15 ? clamp(2 * Math.atan(Math.tan(hfov / 2) / aspect) * 180 / Math.PI, 62, 92) : 62;
+  camera.updateProjectionMatrix();
+  // horizon height on screen for this camera pitch
+  const pitch = Math.atan2(CAM_H - (.2 - 8 * SLOPE), CAM_D + 8);
+  const horizon = clamp(.5 - Math.tan(pitch) / Math.tan(camera.fov * Math.PI / 360) * .5, .08, .5);
+  drawSky(w, h, Math.min(window.devicePixelRatio || 1, 2), horizon);
+}
+new ResizeObserver(resize).observe(stage);
+addEventListener("resize", resize);
 
-function togglePause(e) {
+/* ================= UI flow ================= */
+const panels = { start: $("startPanel"), pause: $("pausePanel"), over: $("overPanel") };
+function showPanel(name) { for (const k in panels) panels[k].classList.toggle("hidden", k !== name); }
+function setBest() { $("bestVal").textContent = best; }
+let toastT = 0;
+function toast(txt) { const el = $("toast"); el.textContent = txt; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1200); }
+function flash(a) { const f = $("flash"); f.style.transition = "none"; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = "opacity .5s"; f.style.opacity = 0; }); }
 
-    if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-    }
-
-    if (!running) {
-        return;
-    }
-
-    paused = !paused;
-
-    pauseButton.textContent =
-        paused
-            ? "▶"
-            : "Ⅱ";
+function startRun() {
+  sfx.unlock();
+  resetRun();
+  st.mode = "play"; st.paused = false;
+  input.ptr.clear();
+  document.body.classList.add("playing");
+  showPanel(null);
+  sfx.start();
+}
+function showOver() {
+  st.mode = "over";
+  document.body.classList.remove("playing");
+  const d = st.final;
+  const isBest = d > best;
+  if (isBest) { best = d; store(KEY_BEST, String(best)); setBest(); }
+  $("overTitle").textContent = st.cause === "fall" ? "OFF THE EDGE" : "CRASHED";
+  $("overWhy").textContent = st.cause === "fall" ? "You rolled off the causeway." : "You smashed into a block.";
+  $("overDist").innerHTML = d + "<small>m</small>";
+  $("overBest").textContent = best;
+  $("overSpd").textContent = Math.round(st.topSpeed * 3.6);
+  $("newBest").classList.toggle("hidden", !isBest);
+  showPanel("over");
+}
+function setPaused(p) {
+  if (st.mode !== "play") return;
+  st.paused = p;
+  showPanel(p ? "pause" : null);
+  if (p) sfx.roll(0);
+  input.kl = input.kr = false; input.ptr.clear();
 }
 
-pauseButton.addEventListener(
-    "click",
-    togglePause
-);
+$("startBtn").addEventListener("click", startRun);
+$("againBtn").addEventListener("click", startRun);
+$("resumeBtn").addEventListener("click", () => setPaused(false));
+$("quitBtn").addEventListener("click", startRun);
+$("pauseBtn").addEventListener("click", (e) => { e.currentTarget.blur(); if (st.mode === "play") setPaused(!st.paused); });
+$("muteBtn").addEventListener("click", (e) => { e.currentTarget.blur(); toggleMute(); });
 
-/* =========================================================
-   KEYBOARD
-   ========================================================= */
+function drawMuteIcon() {
+  $("muteIcon").innerHTML = muted
+    ? '<path d="M3 9h4l5-4v14l-5-4H3zM15.6 8.2l1.4-1.4 2.5 2.5 2.5-2.5 1.4 1.4-2.5 2.5 2.5 2.5-1.4 1.4-2.5-2.5-2.5 2.5-1.4-1.4 2.5-2.5z"/>'
+    : '<path d="M3 9h4l5-4v14l-5-4H3zM15 8.5a5 5 0 0 1 0 7l-1.3-1.3a3.2 3.2 0 0 0 0-4.4zM17.8 5.7a9 9 0 0 1 0 12.6l-1.3-1.3a7.2 7.2 0 0 0 0-10z"/>';
+}
+function toggleMute() { muted = !muted; store(KEY_MUTE, muted ? "1" : "0"); drawMuteIcon(); sfx.applyMute(); }
 
-window.addEventListener(
-    "keydown",
-    function(e) {
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
+  if (k === "arrowleft" || k === "a") input.kl = true;
+  if (k === "arrowright" || k === "d") input.kr = true;
+  if (k === "m") toggleMute();
+  if (e.repeat) return;
+  if (st.mode === "title" && (k === "enter" || k === " ")) { startRun(); return; }
+  if (st.mode === "over" && (k === "enter" || k === " " || k === "r")) { startRun(); return; }
+  if (st.mode === "play") {
+    if (k === "p" || k === "escape") setPaused(!st.paused);
+    else if (st.paused && k === "enter") setPaused(false);
+    else if (st.paused && k === "r") startRun();
+  }
+});
+addEventListener("keyup", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "arrowleft" || k === "a") input.kl = false;
+  if (k === "arrowright" || k === "d") input.kr = false;
+});
 
-        const key =
-            e.key.toLowerCase();
+// hold left / right half of the play area (touch, pen or mouse)
+stage.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button, .panel")) return;
+  if (e.pointerType === "touch") document.body.classList.add("touch");
+  if (st.mode !== "play" || st.paused) return;
+  input.ptr.set(e.pointerId, e.clientX - stage.getBoundingClientRect().left);
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+stage.addEventListener("pointermove", (e) => { if (input.ptr.has(e.pointerId)) input.ptr.set(e.pointerId, e.clientX - stage.getBoundingClientRect().left); });
+const release = (e) => input.ptr.delete(e.pointerId);
+stage.addEventListener("pointerup", release);
+stage.addEventListener("pointercancel", release);
+stage.addEventListener("lostpointercapture", release);
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("touch");
 
-        if (
-            key === "arrowleft" ||
-            key === "a"
-        ) {
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPaused(true); });
+addEventListener("blur", () => { input.kl = input.kr = false; input.ptr.clear(); if (st.mode === "play") setPaused(true); });
 
-            inputLeft = true;
+/* ================= sound (WebAudio, synthesized) ================= */
+const sfx = (() => {
+  let ac = null, master = null, rollG = null, rollF = null, noiseBuf = null;
+  function unlock() {
+    if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : .5; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    rollF = ac.createBiquadFilter(); rollF.type = "lowpass"; rollF.frequency.value = 300; rollF.Q.value = 4;
+    rollG = ac.createGain(); rollG.gain.value = 0;
+    src.connect(rollF).connect(rollG).connect(master); src.start();
+  }
+  function tone(f0, f1, dur, type = "triangle", vol = .25, delay = 0) {
+    if (!ac) return;
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(dur, freq, vol) {
+    if (!ac) return;
+    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = "lowpass"; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur);
+  }
+  return {
+    unlock,
+    applyMute() { if (master) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .02); },
+    roll(speed) { if (!ac) return; rollG.gain.setTargetAtTime(speed ? .05 : 0, ac.currentTime, .05); rollF.frequency.setTargetAtTime(160 + speed * 14, ac.currentTime, .1); },
+    jump() { tone(280, 820, .3, "triangle", .22); },
+    land(k) { noise(.14, 900, .18 + k * .3); tone(140, 60, .12, "sine", .25 * k + .05); },
+    crash() { noise(.7, 2400, .55); tone(180, 40, .5, "sawtooth", .18); },
+    fall() { tone(520, 70, .9, "triangle", .22); },
+    chime() { tone(880, 880, .14, "square", .07); tone(1320, 1320, .2, "square", .07, .09); },
+    start() { [440, 554, 659, 880].forEach((f, i) => tone(f, f, .12, "triangle", .12, i * .06)); },
+  };
+})();
 
-            e.preventDefault();
-        }
-
-        if (
-            key === "arrowright" ||
-            key === "d"
-        ) {
-
-            inputRight = true;
-
-            e.preventDefault();
-        }
-
-        if (
-            key === " " ||
-            key === "escape"
-        ) {
-
-            togglePause(e);
-        }
-
-        if (
-            key === "enter" &&
-            !running
-        ) {
-
-            startGame(e);
-        }
-    }
-);
-
-window.addEventListener(
-    "keyup",
-    function(e) {
-
-        const key =
-            e.key.toLowerCase();
-
-        if (
-            key === "arrowleft" ||
-            key === "a"
-        ) {
-            inputLeft = false;
-        }
-
-        if (
-            key === "arrowright" ||
-            key === "d"
-        ) {
-            inputRight = false;
-        }
-    }
-);
-
-/* =========================================================
-   MOBILE BUTTONS
-   ========================================================= */
-
-function setupTouchButton(
-    element,
-    direction
-) {
-
-    function press(e) {
-
-        e.preventDefault();
-
-        if (
-            direction ===
-            "left"
-        ) {
-            inputLeft = true;
-        } else {
-            inputRight = true;
-        }
-    }
-
-    function release(e) {
-
-        e.preventDefault();
-
-        if (
-            direction ===
-            "left"
-        ) {
-            inputLeft = false;
-        } else {
-            inputRight = false;
-        }
-    }
-
-    element.addEventListener(
-        "pointerdown",
-        press
-    );
-
-    element.addEventListener(
-        "pointerup",
-        release
-    );
-
-    element.addEventListener(
-        "pointercancel",
-        release
-    );
-
-    element.addEventListener(
-        "pointerleave",
-        release
-    );
+/* ================= main loop ================= */
+let last = performance.now(), slowFrames = 0, perfT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now;
+  dt = Math.min(dt, 1 / 30);           // clamp: no tunnelling after hiccups
+  if (!st.paused) {
+    // slow motion during the crash
+    const ts = st.mode === "dying" && st.cause === "block" && !reduceMotion ? .45 : 1;
+    update(dt * ts);
+  }
+  render(st.paused ? 0 : dt);
+  if (st.mode === "play" && !st.paused) {
+    $("dist").innerHTML = Math.floor(st.s) + "<small>m</small>";
+    $("spdfill").style.width = ((st.speed - 15) / 21 * 100).toFixed(1) + "%";
+  }
+  if (st.mode === "play" && !st.paused) {
+    // adaptive quality: drop resolution on struggling machines
+    perfT += dt; if (now - (frame.prev || now) > 26) slowFrames++;
+    if (perfT > 3) { if (slowFrames > 60 && pixelRatio > 1) { pixelRatio = 1; resize(); } perfT = 0; slowFrames = 0; }
+  }
+  frame.prev = now;
 }
 
-setupTouchButton(
-    document.getElementById(
-        "leftButton"
-    ),
-    "left"
-);
-
-setupTouchButton(
-    document.getElementById(
-        "rightButton"
-    ),
-    "right"
-);
-
-/* =========================================================
-   SWIPING
-   ========================================================= */
-
-let touchStartX = 0;
-
-window.addEventListener(
-    "touchstart",
-    function(e) {
-
-        if (
-            e.touches.length
-        ) {
-            touchStartX =
-                e.touches[0]
-                .clientX;
-        }
-    },
-    { passive: true }
-);
-
-window.addEventListener(
-    "touchmove",
-    function(e) {
-
-        if (!running) {
-            return;
-        }
-
-        if (
-            !e.touches.length
-        ) {
-            return;
-        }
-
-        const x =
-            e.touches[0]
-            .clientX;
-
-        const dx =
-            x - touchStartX;
-
-        if (
-            Math.abs(dx) > 8
-        ) {
-
-            if (dx < 0) {
-
-                inputLeft = true;
-                inputRight = false;
-
-            } else {
-
-                inputRight = true;
-                inputLeft = false;
-            }
-        }
-    },
-    { passive: true }
-);
-
-window.addEventListener(
-    "touchend",
-    function() {
-
-        inputLeft = false;
-        inputRight = false;
-    }
-);
-
-/* =========================================================
-   INITIALIZE
-   ========================================================= */
-
+// boot: show the causeway behind the title screen
+resetRun();
+st.mode = "title";
+setBest();
+drawMuteIcon();
 resize();
-createRoad();
-resetPlayer();
-
-scoreEl.textContent = "0";
-bestEl.textContent = "0";
-
-requestAnimationFrame(
-    gameLoop
-);
-
+requestAnimationFrame(frame);
+// test hook (read-only snapshot)
+window.__nrTrack = (n) => { const i0 = Math.floor(st.s / L) - rows[0].i; return rows.slice(Math.max(0, i0), i0 + n).map((r) => ({ s0: r.s0, cx: r.cx, lanes: r.lanes, ramp: r.ramp, gap: r.gap, obs: r.obs.map((o) => ({ x: o.x, amp: o.amp, w: o.w })) })); };
+window.__nr = () => ({ mode: st.mode, s: st.s, x: st.x, h: st.h, air: st.air, cause: st.cause, paused: st.paused, speed: st.speed, rows: rows.length, best });
 </script>
-
 </body>
 </html>
